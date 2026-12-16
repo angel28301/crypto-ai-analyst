@@ -1,6 +1,8 @@
 const canvas=document.getElementById('chart'),ctx=canvas.getContext('2d');
 let series=[];
-function draw(){const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);const w=r.width,h=r.height,p=8,min=Math.min(...series),max=Math.max(...series)+Math.max(1e-10,Math.abs(Math.max(...series))*1e-9);ctx.strokeStyle='#203752';ctx.lineWidth=1;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,h*i/4);ctx.lineTo(w,h*i/4);ctx.stroke()}if(series.length<2||w<20||h<20)return;const pts=series.map((v,i)=>({x:p+i*(w-2*p)/(series.length-1),y:h-p-(v-min)/(max-min)*(h-2*p)}));const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#00d9e833');g.addColorStop(1,'#00d9e800');ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.lineTo(w-p,h);ctx.lineTo(p,h);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.strokeStyle='#27d7dc';ctx.lineWidth=2.3;ctx.stroke()}
+let times=[], selected=-1;
+function draw(){const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);const w=r.width,h=r.height,L=8,R=w-72,T=12,B=h-25;if(series.length<2||R<L||B<T)return;const min=Math.min(...series),max=Math.max(...series),span=max-min||Math.max(max*.01,1e-8);const y=v=>B-(v-min)/span*(B-T),x=i=>L+i*(R-L)/(series.length-1);ctx.font='10px sans-serif';ctx.fillStyle='#9bb3ca';ctx.strokeStyle='#203752';for(let i=0;i<5;i++){const v=min+span*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(R,yy);ctx.stroke();ctx.fillText(v.toLocaleString('en-US',{maximumSignificantDigits:5}),R+4,yy+3)}ctx.beginPath();series.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#27d7dc';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#9bb3ca';if(times.length){const fmt=t=>new Date(t).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'});ctx.fillText(fmt(times[0]),L,h-5);ctx.fillText(fmt(times.at(-1)),R-30,h-5)}if(selected>=0&&selected<series.length){ctx.beginPath();ctx.moveTo(x(selected),T);ctx.lineTo(x(selected),B);ctx.strokeStyle='#91b8cc';ctx.stroke();ctx.beginPath();ctx.arc(x(selected),y(series[selected]),4,0,Math.PI*2);ctx.fillStyle='#27d7dc';ctx.fill()}}
+canvas.addEventListener('pointerdown',e=>{if(series.length<2)return;const r=canvas.getBoundingClientRect();selected=Math.max(0,Math.min(series.length-1,Math.round((e.clientX-r.left-8)/(r.width-80)*(series.length-1))));document.getElementById('pointInfo').textContent=new Date(times[selected]).toLocaleString('ru-RU')+' · '+money(series[selected]);draw()});
 draw();window.addEventListener('resize',draw);
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));window.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(draw)}));
 const ids=['bitcoin','ethereum','solana','ripple','binancecoin'];
@@ -8,11 +10,11 @@ const asset=document.getElementById('asset'), period=document.getElementById('pe
 const status=document.querySelector('.live'), stamp=document.querySelector('.chartlabels span:last-child');
 const price=document.getElementById('price'), change=document.querySelector('.change');
 let request=0, controller, records=[];
-const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:6}).format(n);
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
 async function load(){
  const seq=++request; controller?.abort(); controller=new AbortController();
- series=[];draw();price.textContent='—';change.textContent='—';status.textContent='ЗАГРУЗКА';stamp.textContent='Ожидание данных';
- for(const id of ['trend','volatility','volume'])document.getElementById(id).textContent='—';
+ series=[];times=[];selected=-1;document.getElementById("pointInfo").textContent="";draw();price.textContent='—';change.textContent='—';status.dataset.state='loading';status.textContent='ЗАГРУЗКА';stamp.textContent='Ожидание данных';
+ for(const id of ['trend','volatility','volume','rsi','macd','ema'])document.getElementById(id).textContent='—';
  document.getElementById('resultTitle').textContent='Исторические данные';document.getElementById('resultText').textContent='Загрузка истории цен…';
  const timer=setTimeout(()=>controller.abort(),15000);
  try{
@@ -20,11 +22,11 @@ async function load(){
  const r=await fetch(url,{signal:controller.signal,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
  const data=await r.json();if(seq!==request)return;
  const points=data.prices;if(!Array.isArray(points)||points.length<2||!points.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[1]>0))throw Error('Invalid data');
- series=points.map(p=>p[1]);draw();price.textContent=money(series.at(-1));
+ times=points.map(p=>p[0]);series=points.map(p=>p[1]);draw();price.textContent=money(series.at(-1));
  const delta=(series.at(-1)/series[0]-1)*100;change.textContent=(delta>=0?'+':'')+delta.toFixed(2)+'%';change.style.color=delta<0?'#f59e9e':'#27d7dc';
- status.textContent='ИСТОРИЯ ЦЕН';stamp.textContent=new Date(points.at(-1)[0]).toLocaleString('ru-RU');
+ status.dataset.state='ok';status.textContent='ДАННЫЕ';stamp.textContent=new Date(points.at(-1)[0]).toLocaleString('ru-RU');
  document.getElementById('resultText').textContent='Данные получены. Нажми «Разобрать график» для описания прошлого периода.';
- }catch(e){if(seq!==request)return;status.textContent='НЕТ ДАННЫХ';stamp.textContent='Ошибка загрузки';document.getElementById('resultText').textContent='Источник недоступен. Проверь интернет и попробуй снова, изменив период.';}finally{clearTimeout(timer)}
+ }catch(e){if(seq!==request)return;status.dataset.state='error';status.textContent='НЕТ ДАННЫХ';stamp.textContent='Ошибка загрузки';document.getElementById('resultText').textContent='Источник недоступен. Проверь интернет и попробуй снова, изменив период.';}finally{clearTimeout(timer)}
 }
 asset.addEventListener('change',load);period.addEventListener('change',load);
 document.getElementById('analyse').addEventListener('click',()=>{
@@ -34,7 +36,13 @@ document.getElementById('analyse').addEventListener('click',()=>{
  const vol=Math.sqrt(returns.reduce((a,b)=>a+(b-mean)**2,0)/returns.length)*100;
  document.getElementById('resultTitle').textContent='Описание прошлого периода';
  document.getElementById('resultText').textContent=`Изменение цены за выбранный период: ${delta.toFixed(2)}%. Это историческое наблюдение, не прогноз.`;
- document.getElementById('trend').textContent=delta>0?'Цена выросла':delta<0?'Цена снизилась':'Без изменения';
+ const trend=Math.abs(delta)<1?'Боковой':delta>0?'Восходящий':'Нисходящий';
+ document.getElementById('trend').textContent=trend;document.getElementById('resultTitle').textContent=trend+' тренд (история)';
+ const ema=(a,n)=>{if(a.length<n)return [];let v=a.slice(0,n).reduce((x,y)=>x+y,0)/n;const out=[v];for(const z of a.slice(n)){v+=(z-v)*2/(n+1);out.push(v)}return out};
+ const e20=ema(series,20);document.getElementById('ema').textContent=e20.length?money(e20.at(-1)):'Мало данных';
+ const a=ema(series,12),b=ema(series,26);const m=b.map((v,i)=>a[i+14]-v),sig=ema(m,9);document.getElementById('macd').textContent=sig.length?money(m.at(-1))+' / '+money(sig.at(-1)):'Мало данных';
+ if(series.length>=15){let g=0,l=0;for(let i=1;i<=14;i++){const d=series[i]-series[i-1];g+=Math.max(d,0)/14;l+=Math.max(-d,0)/14}for(let i=15;i<series.length;i++){const d=series[i]-series[i-1];g=(13*g+Math.max(d,0))/14;l=(13*l+Math.max(-d,0))/14}document.getElementById('rsi').textContent=(l===0?(g===0?50:100):100-100/(1+g/l)).toFixed(1)}else document.getElementById('rsi').textContent='Мало данных';
+ document.getElementById('resultText').textContent+= ' Боковым условно считается изменение менее 1% по модулю. Индикаторы рассчитаны по доступным отсчётам, не обязательно дневным.';
  document.getElementById('volatility').textContent=vol.toFixed(2)+'% / отсчёт';document.getElementById('volume').textContent=series.length;
  records.unshift({asset:asset.value,period:period.value,time:new Date().toLocaleString('ru-RU')});
  document.getElementById('historyCount').textContent='Учебных разборов: '+records.length;
@@ -45,3 +53,5 @@ const answers={'Что такое волатильность?':'Волатиль
 document.querySelectorAll('.suggestions button').forEach(b=>b.addEventListener('click',()=>{document.getElementById('chatReply').textContent=answers[b.textContent]}));
 document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefault();const q=document.getElementById('chatInput').value.trim();if(!q)return;document.getElementById('chatReply').textContent='Это локальный демонстрационный интерфейс без подключённой языковой модели. На следующем этапе можно добавить безопасного учебного помощника для объяснения рыночных понятий. Твой вопрос: '+q;document.getElementById('chatInput').value=''});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+function picker(select,searchable){const button=document.createElement('button');button.type='button';button.className='glassPick';button.textContent=select.value+' ▾';select.hidden=true;select.after(button);button.addEventListener('click',()=>{const dialog=document.createElement('dialog');dialog.className='glassDialog';const title=document.createElement('h3');title.textContent=searchable?'Выбор актива':'Период графика';dialog.append(title);const list=document.createElement('div');list.className=searchable?'pickList':'pickGrid';const names=['Bitcoin','Ethereum','Solana','XRP','BNB'];const render=q=>{list.replaceChildren();Array.from(select.options).forEach((o,i)=>{const label=o.text+(searchable?' · '+names[i]:'');if(!label.toLowerCase().includes(q.toLowerCase()))return;const b=document.createElement('button');b.type='button';b.textContent=label+(o.selected?' ✓':'');b.onclick=()=>{select.selectedIndex=i;button.textContent=select.value+' ▾';dialog.close();select.dispatchEvent(new Event('change'))};list.append(b)})};if(searchable){const input=document.createElement('input');input.placeholder='Поиск криптовалюты…';input.setAttribute('aria-label','Поиск');input.oninput=()=>render(input.value);dialog.append(input)}dialog.append(list);const close=document.createElement('button');close.textContent='Закрыть';close.onclick=()=>dialog.close();dialog.append(close);dialog.onclose=()=>dialog.remove();document.body.append(dialog);render('');dialog.showModal()})}picker(asset,true);picker(period,false);
