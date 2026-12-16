@@ -1,7 +1,7 @@
 const canvas=document.getElementById('chart'),ctx=canvas.getContext('2d');
 let series=[];
 let times=[], selected=-1;
-function draw(){const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);const w=r.width,h=r.height,L=8,R=w-72,T=12,B=h-25;if(series.length<2||R<L||B<T)return;const min=Math.min(...series),max=Math.max(...series),span=max-min||Math.max(max*.01,1e-8);const y=v=>B-(v-min)/span*(B-T),x=i=>L+i*(R-L)/(series.length-1);ctx.font='10px sans-serif';ctx.fillStyle='#9bb3ca';ctx.strokeStyle='#203752';for(let i=0;i<5;i++){const v=min+span*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(R,yy);ctx.stroke();ctx.fillText(v.toLocaleString('en-US',{maximumSignificantDigits:5}),R+4,yy+3)}ctx.beginPath();series.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#27d7dc';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#9bb3ca';if(times.length){const fmt=t=>new Date(t).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'});ctx.fillText(fmt(times[0]),L,h-5);ctx.fillText(fmt(times.at(-1)),R-30,h-5)}if(selected>=0&&selected<series.length){ctx.beginPath();ctx.moveTo(x(selected),T);ctx.lineTo(x(selected),B);ctx.strokeStyle='#91b8cc';ctx.stroke();ctx.beginPath();ctx.arc(x(selected),y(series[selected]),4,0,Math.PI*2);ctx.fillStyle='#27d7dc';ctx.fill()}}
+function draw(){const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);const w=r.width,h=r.height,L=8,R=w-72,T=12,B=h-25;if(series.length<2||R<L||B<T)return;const min=Math.min(...series),max=Math.max(...series),span=max-min||Math.max(max*.01,1e-8);const y=v=>B-(v-min)/span*(B-T),x=i=>L+i*(R-L)/(series.length-1);ctx.font='10px sans-serif';ctx.fillStyle='#9bb3ca';ctx.strokeStyle='#203752';for(let i=0;i<5;i++){const v=min+span*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(R,yy);ctx.stroke();ctx.fillText(v.toLocaleString('en-US',{maximumSignificantDigits:5}),R+4,yy+3)}ctx.beginPath();series.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#27d7dc';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#9bb3ca';if(times.length){const fmt=t=>Number(period.value)<1?new Date(t).toLocaleTimeString('ru-RU'):new Date(t).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'});ctx.fillText(fmt(times[0]),L,h-5);ctx.fillText(fmt(times.at(-1)),R-30,h-5)}if(selected>=0&&selected<series.length){ctx.beginPath();ctx.moveTo(x(selected),T);ctx.lineTo(x(selected),B);ctx.strokeStyle='#91b8cc';ctx.stroke();ctx.beginPath();ctx.arc(x(selected),y(series[selected]),4,0,Math.PI*2);ctx.fillStyle='#27d7dc';ctx.fill()}}
 canvas.addEventListener('pointerdown',e=>{if(series.length<2)return;const r=canvas.getBoundingClientRect();selected=Math.max(0,Math.min(series.length-1,Math.round((e.clientX-r.left-8)/(r.width-80)*(series.length-1))));document.getElementById('pointInfo').textContent=new Date(times[selected]).toLocaleString('ru-RU')+' · '+money(series[selected]);draw()});
 draw();window.addEventListener('resize',draw);
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));window.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(draw)}));
@@ -18,14 +18,15 @@ async function load(){
  document.getElementById('bigDelta').textContent='—';document.getElementById('resultAsset').textContent='—';document.getElementById('trendPanel').dataset.trend='';document.getElementById('resultTitle').textContent='Исторические данные';document.getElementById('resultText').textContent='Загрузка истории цен…';
  const own=controller; const timer=setTimeout(()=>own.abort(),15000);
  try{
- const days=Number(period.value);if(days<1)throw Error('unsupported interval');const url='https://api.coingecko.com/api/v3/coins/'+ids[asset.selectedIndex]+'/market_chart?vs_currency=usd&days='+days;
- let data=cache.get(url)?.data; if(!data || Date.now()-cache.get(url).time>300000){try{const r=await fetch(url,{signal:own.signal,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);data=await r.json();cache.set(url,{data,time:Date.now()});}catch(e){if(!data||own.signal.aborted)throw e;}} if(seq!==request)return;
+ const days=Number(period.value); const end=Date.UTC(2024,0,8); const duration=days*86400000; const count=days<1?Math.max(2,Math.round(duration/1000)+1):289; const n=Math.min(count,361); const base=[42000,2200,95,.6,300,.5,.08,70,35,15,7,.12][asset.selectedIndex];
+ const data={prices:Array.from({length:n},(_,i)=>[end-duration+duration*i/(n-1),base*(1+0.012*Math.sin(i/17+asset.selectedIndex)+0.004*Math.cos(i/5))])};
+ if(seq!==request)return;
  const points=data.prices;if(!Array.isArray(points)||points.length<2||!points.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[1]>0))throw Error('Invalid data');
  times=points.map(p=>p[0]);series=points.map(p=>p[1]);draw();price.textContent=money(series.at(-1));
  const delta=(series.at(-1)/series[0]-1)*100;change.textContent=(delta>=0?'+':'')+delta.toFixed(2)+'%';change.style.color=delta<0?'#f59e9e':'#27d7dc';
- status.dataset.state='ok';status.textContent='ДАННЫЕ';stamp.textContent=new Date(points.at(-1)[0]).toLocaleString('ru-RU');
- document.getElementById('resultText').textContent='Данные получены. Нажми «Анализировать рынок» для описания прошлого периода.';
- }catch(e){if(seq!==request)return;status.dataset.state='error';status.textContent='НЕТ ДАННЫХ';stamp.textContent='Ошибка загрузки';document.getElementById('resultText').textContent=Number(period.value)<1?'Для этого интервала источник CoinGecko не предоставляет нужную детализацию. Выбери период от одного дня.':'Источник недоступен. Проверь интернет и попробуй снова, изменив период.';}finally{clearTimeout(timer)}
+ status.dataset.state='ok';status.textContent='СИМУЛЯЦИЯ';stamp.textContent=new Date(points.at(-1)[0]).toLocaleString('ru-RU');
+ document.getElementById('resultText').textContent='Учебные искусственные данные загружены. Нажми «Анализировать рынок» для описания прошлого периода.';
+ }catch(e){if(seq!==request)return;status.dataset.state='error';status.textContent='НЕТ ДАННЫХ';stamp.textContent='Ошибка загрузки';document.getElementById('resultText').textContent='Ошибка учебного примера.';}finally{clearTimeout(timer)}
 }
 function schedule(){document.getElementById('trendPanel').dataset.trend='';for(const id of ['bigDelta','resultAsset','trend','delta','rsi','macd','ema','volatility','volume'])document.getElementById(id).textContent='—';document.getElementById('resultTitle').textContent='Исторические данные';clearTimeout(pending);++request;controller?.abort();series=[];times=[];draw();status.textContent='ЗАГРУЗКА';price.textContent='—';change.textContent='—';load()} asset.addEventListener('change',schedule);period.addEventListener('change',schedule);
 document.getElementById('analyse').addEventListener('click',()=>{
@@ -34,7 +35,7 @@ document.getElementById('analyse').addEventListener('click',()=>{
  const returns=series.slice(1).map((v,i)=>Math.log(v/series[i]));const mean=returns.reduce((a,b)=>a+b,0)/returns.length;
  const vol=Math.sqrt(returns.reduce((a,b)=>a+(b-mean)**2,0)/returns.length)*100;
  document.getElementById('resultTitle').textContent='Описание прошлого периода';
- document.getElementById('resultText').textContent=`Изменение цены за выбранный период: ${delta.toFixed(2)}%. Это историческое наблюдение, не прогноз.`;
+ document.getElementById('resultText').textContent=`Изменение цены за выбранный период: ${delta.toFixed(2)}%. Это искусственный учебный пример, не рыночные данные и не прогноз.`;
  document.getElementById('delta').textContent=delta.toFixed(2)+'%'; const trend=Math.abs(delta)<1?'Боковой':delta>0?'Восходящий':'Нисходящий';
  document.getElementById('trendPanel').dataset.trend=trend;document.getElementById('trend').textContent=trend==='Восходящий'?'↑ ВВЕРХ':trend==='Нисходящий'?'↓ ВНИЗ':'— БОКОВОЙ';document.getElementById('bigDelta').textContent=delta.toFixed(2)+'%';document.getElementById('resultAsset').textContent=asset.value;document.getElementById('resultTitle').textContent=trend+' тренд (история)';
  const ema=(a,n)=>{if(a.length<n)return [];let v=a.slice(0,n).reduce((x,y)=>x+y,0)/n;const out=[v];for(const z of a.slice(n)){v+=(z-v)*2/(n+1);out.push(v)}return out};
@@ -54,8 +55,8 @@ document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefau
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
 
-const intervals=[['1 секунда',1/86400],['1 минута',1/1440],['3 минуты',3/1440],['5 минут',5/1440],['15 минут',15/1440],['1 час',1/24],['3 часа',3/24],['1 день',1],['1 неделя',7],['1 месяц',30],['3 месяца',90],['1 год',365]];
-period.replaceChildren(...intervals.map(([label,value])=>new Option(label,String(value))));period.value='30';
+const intervals=[['1 минута',1/1440],['3 минуты',3/1440],['15 минут',15/1440],['1 час',1/24],['1 день',1],['1 неделя',7]];
+period.replaceChildren(...intervals.map(([label,value])=>new Option(label,String(value))));period.value='1';
 const controls=document.getElementById('analysisControls');
 for(const original of [asset,period]){const label=document.createElement('label');label.textContent=original===asset?'Криптовалюта':'Период истории';const copy=original.cloneNode(true);copy.removeAttribute('id');copy.value=original.value;label.append(copy);controls.append(label);copy.addEventListener('change',()=>{original.value=copy.value;original.dispatchEvent(new Event('change'));});original.addEventListener('change',()=>copy.value=original.value);}
 load();
