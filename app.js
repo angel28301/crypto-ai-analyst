@@ -15,19 +15,19 @@ async function load(){
  const seq=++request; controller?.abort(); controller=new AbortController();
  series=[];times=[];selected=-1;document.getElementById("pointInfo").textContent="";draw();price.textContent='—';change.textContent='—';status.dataset.state='loading';status.textContent='ЗАГРУЗКА';stamp.textContent='Ожидание данных';
  for(const id of ['delta','trend','volatility','volume','rsi','macd','ema'])document.getElementById(id).textContent='—';
- document.getElementById('trendPanel').dataset.trend='';document.getElementById('resultTitle').textContent='Исторические данные';document.getElementById('resultText').textContent='Загрузка истории цен…';
+ document.getElementById('bigDelta').textContent='—';document.getElementById('resultAsset').textContent='—';document.getElementById('trendPanel').dataset.trend='';document.getElementById('resultTitle').textContent='Исторические данные';document.getElementById('resultText').textContent='Загрузка истории цен…';
  const own=controller; const timer=setTimeout(()=>own.abort(),15000);
  try{
- const days=parseInt(period.value);const url='https://api.coingecko.com/api/v3/coins/'+ids[asset.selectedIndex]+'/market_chart?vs_currency=usd&days='+days;
+ const days=Number(period.value);if(days<1)throw Error('unsupported interval');const url='https://api.coingecko.com/api/v3/coins/'+ids[asset.selectedIndex]+'/market_chart?vs_currency=usd&days='+days;
  let data=cache.get(url)?.data; if(!data || Date.now()-cache.get(url).time>300000){try{const r=await fetch(url,{signal:own.signal,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);data=await r.json();cache.set(url,{data,time:Date.now()});}catch(e){if(!data||own.signal.aborted)throw e;}} if(seq!==request)return;
  const points=data.prices;if(!Array.isArray(points)||points.length<2||!points.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[1]>0))throw Error('Invalid data');
  times=points.map(p=>p[0]);series=points.map(p=>p[1]);draw();price.textContent=money(series.at(-1));
  const delta=(series.at(-1)/series[0]-1)*100;change.textContent=(delta>=0?'+':'')+delta.toFixed(2)+'%';change.style.color=delta<0?'#f59e9e':'#27d7dc';
  status.dataset.state='ok';status.textContent='ДАННЫЕ';stamp.textContent=new Date(points.at(-1)[0]).toLocaleString('ru-RU');
- document.getElementById('resultText').textContent='Данные получены. Нажми «Разобрать график» для описания прошлого периода.';
- }catch(e){if(seq!==request)return;status.dataset.state='error';status.textContent='НЕТ ДАННЫХ';stamp.textContent='Ошибка загрузки';document.getElementById('resultText').textContent='Источник недоступен. Проверь интернет и попробуй снова, изменив период.';}finally{clearTimeout(timer)}
+ document.getElementById('resultText').textContent='Данные получены. Нажми «Анализировать рынок» для описания прошлого периода.';
+ }catch(e){if(seq!==request)return;status.dataset.state='error';status.textContent='НЕТ ДАННЫХ';stamp.textContent='Ошибка загрузки';document.getElementById('resultText').textContent=Number(period.value)<1?'Для этого интервала источник CoinGecko не предоставляет нужную детализацию. Выбери период от одного дня.':'Источник недоступен. Проверь интернет и попробуй снова, изменив период.';}finally{clearTimeout(timer)}
 }
-function schedule(){clearTimeout(pending);++request;controller?.abort();series=[];times=[];draw();status.textContent='ЗАГРУЗКА';price.textContent='—';change.textContent='—';pending=setTimeout(load,700)} asset.addEventListener('change',schedule);period.addEventListener('change',schedule);
+function schedule(){document.getElementById('trendPanel').dataset.trend='';for(const id of ['bigDelta','resultAsset','trend','delta','rsi','macd','ema','volatility','volume'])document.getElementById(id).textContent='—';document.getElementById('resultTitle').textContent='Исторические данные';clearTimeout(pending);++request;controller?.abort();series=[];times=[];draw();status.textContent='ЗАГРУЗКА';price.textContent='—';change.textContent='—';pending=setTimeout(load,700)} asset.addEventListener('change',schedule);period.addEventListener('change',schedule);
 document.getElementById('analyse').addEventListener('click',()=>{
  if(series.length<2){document.getElementById('resultText').textContent='Дождись загрузки данных и повтори анализ.';return;}
  const delta=(series.at(-1)/series[0]-1)*100;
@@ -36,7 +36,7 @@ document.getElementById('analyse').addEventListener('click',()=>{
  document.getElementById('resultTitle').textContent='Описание прошлого периода';
  document.getElementById('resultText').textContent=`Изменение цены за выбранный период: ${delta.toFixed(2)}%. Это историческое наблюдение, не прогноз.`;
  document.getElementById('delta').textContent=delta.toFixed(2)+'%'; const trend=Math.abs(delta)<1?'Боковой':delta>0?'Восходящий':'Нисходящий';
- document.getElementById('trendPanel').dataset.trend=trend;document.getElementById('trend').textContent=trend;document.getElementById('resultTitle').textContent=trend+' тренд (история)';
+ document.getElementById('trendPanel').dataset.trend=trend;document.getElementById('trend').textContent=trend==='Восходящий'?'↑ ВВЕРХ':trend==='Нисходящий'?'↓ ВНИЗ':'— БОКОВОЙ';document.getElementById('bigDelta').textContent=delta.toFixed(2)+'%';document.getElementById('resultAsset').textContent=asset.value;document.getElementById('resultTitle').textContent=trend+' тренд (история)';
  const ema=(a,n)=>{if(a.length<n)return [];let v=a.slice(0,n).reduce((x,y)=>x+y,0)/n;const out=[v];for(const z of a.slice(n)){v+=(z-v)*2/(n+1);out.push(v)}return out};
  const e20=ema(series,20);document.getElementById('ema').textContent=e20.length?money(e20.at(-1)):'Мало данных';
  const a=ema(series,12),b=ema(series,26);const m=b.map((v,i)=>a[i+14]-v),sig=ema(m,9);document.getElementById('macd').textContent=sig.length?money(m.at(-1))+' / '+money(sig.at(-1)):'Мало данных';
@@ -47,10 +47,15 @@ document.getElementById('analyse').addEventListener('click',()=>{
  document.getElementById('historyCount').textContent='Учебных разборов: '+records.length;
  const list=document.getElementById('historyList');list.className='';list.replaceChildren();for(const x of records){const div=document.createElement('div');div.className='setting';div.textContent=x.asset+' · '+x.period+' · '+x.time;list.append(div);}
 });
-load();setInterval(()=>{if(!document.hidden)load()},300000);
+
 const answers={'Что такое волатильность?':'Волатильность — это мера того, насколько сильно и быстро меняется цена за выбранный период. Высокая волатильность означает более крупные колебания, но не указывает сама по себе направление движения.','Как читать свечной график?':'Свеча обычно показывает цену открытия, закрытия, максимум и минимум за выбранный интервал. Тело отражает разницу между открытием и закрытием, а тени — диапазон колебаний.','Что такое RSI?':'RSI — индикатор относительной силы, который оценивает скорость и величину недавних изменений цены. Его часто используют как один из нескольких признаков, но он не предсказывает рынок самостоятельно.'};
 document.querySelectorAll('.suggestions button').forEach(b=>b.addEventListener('click',()=>{document.getElementById('chatReply').textContent=answers[b.textContent]}));
 document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefault();const q=document.getElementById('chatInput').value.trim();if(!q)return;document.getElementById('chatReply').textContent='Это локальный демонстрационный интерфейс без подключённой языковой модели. На следующем этапе можно добавить безопасного учебного помощника для объяснения рыночных понятий. Твой вопрос: '+q;document.getElementById('chatInput').value=''});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
-function picker(select,searchable){const button=document.createElement('button');button.type='button';button.className='glassPick';button.textContent=select.value+' ▾';select.hidden=true;select.after(button);button.addEventListener('click',()=>{const dialog=document.createElement('dialog');dialog.className='glassDialog';const title=document.createElement('h3');title.textContent=searchable?'Выбор актива':'Период графика';dialog.append(title);const list=document.createElement('div');list.className=searchable?'pickList':'pickGrid';const names=['Bitcoin','Ethereum','Solana','XRP','BNB'];const render=q=>{list.replaceChildren();Array.from(select.options).forEach((o,i)=>{const label=o.text+(searchable?' · '+names[i]:'');if(!label.toLowerCase().includes(q.toLowerCase()))return;const b=document.createElement('button');b.type='button';b.textContent=label+(o.selected?' ✓':'');b.onclick=()=>{select.selectedIndex=i;button.textContent=select.value+' ▾';dialog.close();select.dispatchEvent(new Event('change'))};list.append(b)})};if(searchable){const input=document.createElement('input');input.placeholder='Поиск криптовалюты…';input.setAttribute('aria-label','Поиск');input.oninput=()=>render(input.value);dialog.append(input)}dialog.append(list);const close=document.createElement('button');close.textContent='Закрыть';close.onclick=()=>dialog.close();dialog.append(close);dialog.onclose=()=>dialog.remove();document.body.append(dialog);render('');dialog.showModal()})}picker(asset,true);picker(period,false);
+
+const intervals=[['1 секунда',1/86400],['1 минута',1/1440],['3 минуты',3/1440],['5 минут',5/1440],['15 минут',15/1440],['1 час',1/24],['3 часа',3/24],['1 день',1],['1 неделя',7],['1 месяц',30],['3 месяца',90],['1 год',365]];
+period.replaceChildren(...intervals.map(([label,value])=>new Option(label,String(value))));period.value='30';
+const controls=document.getElementById('analysisControls');
+for(const original of [asset,period]){const label=document.createElement('label');label.textContent=original===asset?'Криптовалюта':'Период истории';const copy=original.cloneNode(true);copy.removeAttribute('id');copy.value=original.value;label.append(copy);controls.append(label);copy.addEventListener('change',()=>{original.value=copy.value;original.dispatchEvent(new Event('change'));});original.addEventListener('change',()=>copy.value=original.value);}
+load();

@@ -22,7 +22,7 @@
 </aside>
 <main>
 <section class="tab active" id="analysis">
-  <div class="heading"><div><div class="eyebrow">АНАЛИТИЧЕСКАЯ ПАНЕЛЬ</div><h1>Обзор рынка</h1><p>Изучай рыночные данные и проверяй гипотезы без реальных сделок.</p></div><span class="tag">ВЕРСИЯ 0.5</span></div>
+  <div class="heading"><div><div class="eyebrow">АНАЛИТИЧЕСКАЯ ПАНЕЛЬ</div><h1>Обзор рынка</h1><p>Изучай рыночные данные и проверяй гипотезы без реальных сделок.</p></div><span class="tag">ВЕРСИЯ 0.6</span></div>
   <div class="grid topcards">
     <article class="card asset-card">
       <div class="cardhead"><span>Учебный инструмент</span><span class="chip">ИСТОРИЯ ЦЕН</span></div>
@@ -37,8 +37,8 @@
   </div>
 </section>
 <section class="tab" id="results">
-<div class="heading"><h1>Результат анализа</h1></div>
-<article class="card trendpanel" id="trendPanel"><div class="research-icon">↗</div><h2 id="resultTitle">Исторические данные</h2><p id="resultText">Выбери актив и период в разделе графиков.</p><b id="trend">—</b></article>
+<div class="heading"><h1>Анализ рынка</h1></div><div class="controls neoncontrols" id="analysisControls"></div><button class="primary neonbutton" id="analyse">✦ Анализировать рынок</button><div class="cardhead resulthead"><h3>Исторический анализ</h3><span>Учебный режим</span></div>
+<article class="card trendpanel" id="trendPanel"><div class="statrow"><span id="resultAsset">—</span><div class="statbox"><small>Изменение цены</small><strong id="bigDelta">—</strong></div></div><h2 id="resultTitle">Исторические данные</h2><p id="resultText">Выбери актив и период, затем нажми кнопку.</p><b id="trend">—</b></article>
 <div class="resultgrid">
 <article class="card metric"><span>ИЗМЕНЕНИЕ ЦЕНЫ</span><b id="delta">—</b><small>За прошедший период</small></article>
 <article class="card metric"><span>RSI (14)</span><b id="rsi">—</b><small>По отсчётам</small></article>
@@ -57,6 +57,6 @@
 <section class="tab" id="profile"><div class="heading"><div><div class="eyebrow">ПРИЛОЖЕНИЕ</div><h1>Профиль и настройки</h1><p>Настройки интерфейса и защита данных.</p></div></div><div class="card settings"><div class="setting"><div><b>Язык интерфейса</b><small>Язык приложения</small></div><strong>Русский</strong></div><div class="setting"><div><b>Режим работы</b><small>Только учебная аналитика</small></div><strong>История цен</strong></div><div class="setting"><div><b>Подключение торгового аккаунта</b><small>Не поддерживается и не требуется</small></div><strong class="safe">Отключено</strong></div><div class="setting"><div><b>Личные данные</b><small>Не вводи пароли, данные карты или коды подтверждения.</small></div><strong class="safe">Защита</strong></div></div></section>
 </main>
 </div>
-<nav class="bottomnav"><button class="nav active" data-tab="analysis">▥<small>Графики</small></button><button class="nav" data-tab="history">◷<small>История</small></button><button class="nav central" data-tab="results" id="analyse">✦<small>Анализ рынка</small></button><button class="nav" data-tab="assistant">✧<small>Помощник</small></button><button class="nav" data-tab="profile">⚙<small>Настройки</small></button></nav><footer>Crypto AI Analyst · Версия 0.5 · Источник: CoinGecko · Учебный режим</footer>
+<nav class="bottomnav"><button class="nav active" data-tab="analysis">▥<small>Графики</small></button><button class="nav" data-tab="history">◷<small>История</small></button><button class="nav central" data-tab="results" >✦<small>Анализ рынка</small></button><button class="nav" data-tab="assistant">✧<small>Помощник</small></button><button class="nav" data-tab="profile">⚙<small>Настройки</small></button></nav><footer>Crypto AI Analyst · Версия 0.6 · Источник: CoinGecko · Учебный режим</footer>
 <script src="app.js"></script>
 </body></html>
