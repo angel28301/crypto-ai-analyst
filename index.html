@@ -9,7 +9,7 @@
 <body>
 <header class="top">
   <div class="brand"><div class="logo">✦</div><div><b>CRYPTO <span>AI</span></b><small>ЛИЧНАЯ АНАЛИТИЧЕСКАЯ СИСТЕМА</small></div></div>
-  <div class="topright"><span class="live"><i></i> ДЕМО-СРЕДА</span><button class="avatar" aria-label="Профиль">А</button></div>
+  <div class="topright"><span class="live"><i></i> ЗАГРУЗКА</span><button class="avatar" aria-label="Профиль">А</button></div>
 </header>
 <div class="layout">
 <aside class="sidebar">
@@ -22,22 +22,22 @@
 </aside>
 <main>
 <section class="tab active" id="analysis">
-  <div class="heading"><div><div class="eyebrow">АНАЛИТИЧЕСКАЯ ПАНЕЛЬ</div><h1>Обзор рынка</h1><p>Изучай рыночные данные и проверяй гипотезы без реальных сделок.</p></div><span class="tag">ВЕРСИЯ 0.2</span></div>
+  <div class="heading"><div><div class="eyebrow">АНАЛИТИЧЕСКАЯ ПАНЕЛЬ</div><h1>Обзор рынка</h1><p>Изучай рыночные данные и проверяй гипотезы без реальных сделок.</p></div><span class="tag">ВЕРСИЯ 0.3</span></div>
   <div class="grid topcards">
     <article class="card asset-card">
-      <div class="cardhead"><span>Учебный инструмент</span><span class="chip">СИМУЛЯЦИЯ</span></div>
+      <div class="cardhead"><span>Учебный инструмент</span><span class="chip">ИСТОРИЯ ЦЕН</span></div>
       <div class="controls">
-        <label>АКТИВ<select id="asset"><option>BTC / USDT</option><option>ETH / USDT</option><option>SOL / USDT</option><option>XRP / USDT</option><option>BNB / USDT</option></select></label>
-        <label>ПЕРИОД ГРАФИКА<select id="period"><option>1 минута</option><option>5 минут</option><option selected>15 минут</option><option>1 час</option><option>4 часа</option><option>1 день</option></select></label>
+        <label>АКТИВ<select id="asset"><option>BTC / USD</option><option>ETH / USD</option><option>SOL / USD</option><option>XRP / USD</option><option>BNB / USD</option></select></label>
+        <label>ПЕРИОД ГРАФИКА<select id="period"><option>7 дней</option><option selected>30 дней</option><option>90 дней</option><option>365 дней</option></select></label>
       </div>
-      <div class="price-row"><div><div class="muted tiny">Условная цена для макета</div><strong id="price">$67,420.00</strong></div><span class="change">+1.42% <small>пример</small></span></div>
+      <div class="price-row"><div><div class="muted tiny">Последняя доступная цена</div><strong id="price">—</strong></div><span class="change">—</span></div>
       <div class="chart"><canvas id="chart"></canvas></div>
-      <div class="chartlabels"><span>Исторический фрагмент (демо)</span><span>Значения вымышлены</span></div>
+      <div class="chartlabels"><span>История цен · USD</span><span>Ожидание данных</span></div>
     </article>
     <article class="card research">
       <div class="cardhead"><span>Результат исследования</span><span class="chip blue">ОБУЧЕНИЕ</span></div>
       <div class="research-icon">✧</div><h2 id="resultTitle">Готов к учебному разбору</h2>
-      <p id="resultText">Выбери актив и период, затем нажми «Разобрать график». Приложение объяснит базовые характеристики демонстрационного ряда.</p>
+      <p id="resultText">Выбери актив и период, затем нажми «Разобрать график». Приложение объяснит базовые характеристики исторического ряда.</p>
       <button class="primary" id="analyse">✦ Разобрать график</button>
       <div class="disclaimer">Это не торговый сигнал и не рекомендация открыть сделку.</div>
     </article>
@@ -45,21 +45,21 @@
   <div class="grid metrics">
     <article class="card metric"><span>НАПРАВЛЕНИЕ ТРЕНДА</span><b id="trend">—</b><small>Учебная классификация</small></article>
     <article class="card metric"><span>ВОЛАТИЛЬНОСТЬ</span><b id="volatility">—</b><small>Изменчивость цены</small></article>
-    <article class="card metric"><span>ОБЪЁМ ДАННЫХ</span><b id="volume">—</b><small>В демонстрационном ряду</small></article>
+    <article class="card metric"><span>ОБЪЁМ ДАННЫХ</span><b id="volume">—</b><small>Количество наблюдений</small></article>
     <article class="card metric"><span>УВЕРЕННОСТЬ</span><b>Не рассчитана</b><small>Нет проверенной модели</small></article>
   </div>
   <div class="grid bottomgrid">
     <article class="card"><div class="cardhead"><h3>Как работает анализ</h3><span class="chip">4 шага</span></div>
-      <div class="steps"><div><i>01</i><section><b>Получение данных</b><small>Подключим открытые котировки на следующем этапе.</small></section></div><div><i>02</i><section><b>Расчёт показателей</b><small>Тренд, волатильность, объём и технические признаки.</small></section></div><div><i>03</i><section><b>Объяснение результата</b><small>ИИ объясняет наблюдения и ограничения анализа.</small></section></div><div><i>04</i><section><b>Проверка качества</b><small>История гипотез и тестирование на отложенных данных.</small></section></div></div>
+      <div class="steps"><div><i>01</i><section><b>Получение данных</b><small>Открытые исторические данные CoinGecko.</small></section></div><div><i>02</i><section><b>Расчёт показателей</b><small>Тренд, волатильность, объём и технические признаки.</small></section></div><div><i>03</i><section><b>Объяснение результата</b><small>Программа описывает исторические наблюдения.</small></section></div><div><i>04</i><section><b>Проверка качества</b><small>История гипотез и тестирование на отложенных данных.</small></section></div></div>
     </article>
     <article class="card"><div class="cardhead"><h3>Журнал проверок</h3><span class="chip">ЛОКАЛЬНО</span></div><div class="empty"><div>◷</div><b id="historyCount">Пока нет записей</b><small>Каждый учебный разбор можно сохранить и позднее сравнить с историческими данными.</small></div></article>
   </div>
 </section>
 <section class="tab" id="history"><div class="heading"><div><div class="eyebrow">ЖУРНАЛ</div><h1>История анализа</h1><p>Список учебных разборов, выполненных в этом браузере.</p></div></div><div class="card"><div id="historyList" class="empty"><div>◷</div><b>История пока пуста</b><small>Выполни учебный разбор на главной странице.</small></div></div></section>
 <section class="tab" id="assistant"><div class="heading"><div><div class="eyebrow">ОБЩЕНИЕ</div><h1>ИИ-помощник</h1><p>Разбирай понятия и учись читать рыночные графики.</p></div></div><div class="card chat"><div class="botbubble">Привет! Я учебный помощник Crypto AI Analyst. Могу объяснить, что такое тренд, волатильность, объём торгов или как проверяют аналитические модели. Я не выдаю команды на открытие сделок.</div><div class="suggestions"><button>Что такое волатильность?</button><button>Как читать свечной график?</button><button>Что такое RSI?</button></div><form id="chatForm"><input id="chatInput" placeholder="Напиши вопрос..." autocomplete="off"><button class="send">➤</button></form><div id="chatReply" class="reply"></div></div></section>
-<section class="tab" id="profile"><div class="heading"><div><div class="eyebrow">ПРИЛОЖЕНИЕ</div><h1>Профиль и настройки</h1><p>Настройки интерфейса и защита данных.</p></div></div><div class="card settings"><div class="setting"><div><b>Язык интерфейса</b><small>Язык приложения</small></div><strong>Русский</strong></div><div class="setting"><div><b>Режим работы</b><small>Только учебная аналитика</small></div><strong>Демо</strong></div><div class="setting"><div><b>Подключение аккаунта Pocket Option</b><small>Не поддерживается и не требуется</small></div><strong class="safe">Отключено</strong></div><div class="setting"><div><b>Личные данные</b><small>Не вводи пароли, данные карты или коды подтверждения.</small></div><strong class="safe">Защита</strong></div></div></section>
+<section class="tab" id="profile"><div class="heading"><div><div class="eyebrow">ПРИЛОЖЕНИЕ</div><h1>Профиль и настройки</h1><p>Настройки интерфейса и защита данных.</p></div></div><div class="card settings"><div class="setting"><div><b>Язык интерфейса</b><small>Язык приложения</small></div><strong>Русский</strong></div><div class="setting"><div><b>Режим работы</b><small>Только учебная аналитика</small></div><strong>История цен</strong></div><div class="setting"><div><b>Подключение торгового аккаунта</b><small>Не поддерживается и не требуется</small></div><strong class="safe">Отключено</strong></div><div class="setting"><div><b>Личные данные</b><small>Не вводи пароли, данные карты или коды подтверждения.</small></div><strong class="safe">Защита</strong></div></div></section>
 </main>
 </div>
-<footer>Crypto AI Analyst · Прототип интерфейса 0.2 · Все данные демонстрационные</footer>
+<footer>Crypto AI Analyst · Версия 0.3 · Источник: CoinGecko · Учебный режим</footer>
 <script src="app.js"></script>
 </body></html>
