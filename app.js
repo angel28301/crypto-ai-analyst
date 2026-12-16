@@ -5,7 +5,7 @@ function draw(){const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio
 canvas.addEventListener('pointerdown',e=>{if(series.length<2)return;const r=canvas.getBoundingClientRect();selected=Math.max(0,Math.min(series.length-1,Math.round((e.clientX-r.left-8)/(r.width-80)*(series.length-1))));document.getElementById('pointInfo').textContent=new Date(times[selected]).toLocaleString('ru-RU')+' · '+money(series[selected]);draw()});
 draw();window.addEventListener('resize',draw);
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));window.scrollTo({top:0,behavior:'smooth'});requestAnimationFrame(draw)}));
-const ids=['bitcoin','ethereum','solana','ripple','binancecoin'];
+const ids=['bitcoin','ethereum','solana','ripple','binancecoin','cardano','dogecoin','litecoin','avalanche-2','chainlink','polkadot','stellar'];
 const asset=document.getElementById('asset'), period=document.getElementById('period');
 const status=document.querySelector('.live'), stamp=document.querySelector('.chartlabels span:last-child');
 const price=document.getElementById('price'), change=document.querySelector('.change');
@@ -27,7 +27,7 @@ async function load(){
  document.getElementById('resultText').textContent='Данные получены. Нажми «Анализировать рынок» для описания прошлого периода.';
  }catch(e){if(seq!==request)return;status.dataset.state='error';status.textContent='НЕТ ДАННЫХ';stamp.textContent='Ошибка загрузки';document.getElementById('resultText').textContent=Number(period.value)<1?'Для этого интервала источник CoinGecko не предоставляет нужную детализацию. Выбери период от одного дня.':'Источник недоступен. Проверь интернет и попробуй снова, изменив период.';}finally{clearTimeout(timer)}
 }
-function schedule(){document.getElementById('trendPanel').dataset.trend='';for(const id of ['bigDelta','resultAsset','trend','delta','rsi','macd','ema','volatility','volume'])document.getElementById(id).textContent='—';document.getElementById('resultTitle').textContent='Исторические данные';clearTimeout(pending);++request;controller?.abort();series=[];times=[];draw();status.textContent='ЗАГРУЗКА';price.textContent='—';change.textContent='—';pending=setTimeout(load,700)} asset.addEventListener('change',schedule);period.addEventListener('change',schedule);
+function schedule(){document.getElementById('trendPanel').dataset.trend='';for(const id of ['bigDelta','resultAsset','trend','delta','rsi','macd','ema','volatility','volume'])document.getElementById(id).textContent='—';document.getElementById('resultTitle').textContent='Исторические данные';clearTimeout(pending);++request;controller?.abort();series=[];times=[];draw();status.textContent='ЗАГРУЗКА';price.textContent='—';change.textContent='—';load()} asset.addEventListener('change',schedule);period.addEventListener('change',schedule);
 document.getElementById('analyse').addEventListener('click',()=>{
  if(series.length<2){document.getElementById('resultText').textContent='Дождись загрузки данных и повтори анализ.';return;}
  const delta=(series.at(-1)/series[0]-1)*100;
