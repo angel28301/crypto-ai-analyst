@@ -14,7 +14,7 @@
 <div class="layout">
 <aside class="sidebar">
   <div class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
-  <button class="nav active" data-tab="analysis"><span>◈</span> Обзор рынка</button>
+  <button class="nav active" data-tab="analysis"><span>◈</span> Графики</button>
   <button class="nav" data-tab="history"><span>◷</span> История анализа</button>
   <button class="nav" data-tab="assistant"><span>✧</span> ИИ-помощник</button>
   <button class="nav" data-tab="profile"><span>♙</span> Профиль и настройки</button>
@@ -22,7 +22,7 @@
 </aside>
 <main>
 <section class="tab active" id="analysis">
-  <div class="heading"><div><div class="eyebrow">АНАЛИТИЧЕСКАЯ ПАНЕЛЬ</div><h1>Обзор рынка</h1><p>Изучай рыночные данные и проверяй гипотезы без реальных сделок.</p></div><span class="tag">ВЕРСИЯ 0.4</span></div>
+  <div class="heading"><div><div class="eyebrow">АНАЛИТИЧЕСКАЯ ПАНЕЛЬ</div><h1>Обзор рынка</h1><p>Изучай рыночные данные и проверяй гипотезы без реальных сделок.</p></div><span class="tag">ВЕРСИЯ 0.5</span></div>
   <div class="grid topcards">
     <article class="card asset-card">
       <div class="cardhead"><span>Учебный инструмент</span><span class="chip">ИСТОРИЯ ЦЕН</span></div>
@@ -34,20 +34,17 @@
       <div class="chart"><canvas id="chart"></canvas></div>
       <div id="pointInfo" class="muted tiny" aria-live="polite"></div><div class="chartlabels"><span>История цен · USD</span><span>Ожидание данных</span></div>
     </article>
-    <article class="card research">
-      <div class="cardhead"><span>Результат исследования</span><span class="chip blue">ОБУЧЕНИЕ</span></div>
-      <div class="research-icon">✧</div><h2 id="resultTitle">Готов к учебному разбору</h2>
-      <p id="resultText">Выбери актив и период, затем нажми «Разобрать график». Приложение объяснит базовые характеристики исторического ряда.</p>
-      <button class="primary" id="analyse">✦ Разобрать график</button>
-      <div class="disclaimer">Это не торговый сигнал и не рекомендация открыть сделку.</div>
-    </article>
   </div>
-  <div class="grid metrics">
-    <article class="card metric"><span>НАПРАВЛЕНИЕ ТРЕНДА</span><b id="trend">—</b><small>Учебная классификация</small></article>
-    <article class="card metric"><span>ВОЛАТИЛЬНОСТЬ</span><b id="volatility">—</b><small>Изменчивость цены</small></article>
-    <article class="card metric"><span>ОБЪЁМ ДАННЫХ</span><b id="volume">—</b><small>Количество наблюдений</small></article>
-    <article class="card metric"><span>RSI (14)</span><b id="rsi">—</b><small>По отсчётам</small></article><article class="card metric"><span>MACD (12,26,9)</span><b id="macd">—</b><small>По отсчётам, USD</small></article><article class="card metric"><span>EMA (20)</span><b id="ema">—</b><small>По отсчётам, USD</small></article>
-  </div>
+</section>
+<section class="tab" id="results">
+<div class="heading"><h1>Результат анализа</h1></div>
+<article class="card trendpanel" id="trendPanel"><div class="research-icon">↗</div><h2 id="resultTitle">Исторические данные</h2><p id="resultText">Выбери актив и период в разделе графиков.</p><b id="trend">—</b></article>
+<div class="resultgrid">
+<article class="card metric"><span>ИЗМЕНЕНИЕ ЦЕНЫ</span><b id="delta">—</b><small>За прошедший период</small></article>
+<article class="card metric"><span>RSI (14)</span><b id="rsi">—</b><small>По отсчётам</small></article>
+<article class="card metric"><span>MACD (12,26,9)</span><b id="macd">—</b><small>USD</small></article>
+<article class="card metric"><span>EMA (20)</span><b id="ema">—</b><small>USD</small></article></div>
+<div class="card"><p>Исторические наблюдения, не прогноз сделки.</p><span id="volatility">—</span> · Отсчётов: <span id="volume">—</span></div>
   <div class="grid bottomgrid">
     <article class="card"><div class="cardhead"><h3>Как работает анализ</h3><span class="chip">4 шага</span></div>
       <div class="steps"><div><i>01</i><section><b>Получение данных</b><small>Открытые исторические данные CoinGecko.</small></section></div><div><i>02</i><section><b>Расчёт показателей</b><small>Тренд, волатильность, объём и технические признаки.</small></section></div><div><i>03</i><section><b>Объяснение результата</b><small>Программа описывает исторические наблюдения.</small></section></div><div><i>04</i><section><b>Проверка качества</b><small>История гипотез и тестирование на отложенных данных.</small></section></div></div>
@@ -60,6 +57,6 @@
 <section class="tab" id="profile"><div class="heading"><div><div class="eyebrow">ПРИЛОЖЕНИЕ</div><h1>Профиль и настройки</h1><p>Настройки интерфейса и защита данных.</p></div></div><div class="card settings"><div class="setting"><div><b>Язык интерфейса</b><small>Язык приложения</small></div><strong>Русский</strong></div><div class="setting"><div><b>Режим работы</b><small>Только учебная аналитика</small></div><strong>История цен</strong></div><div class="setting"><div><b>Подключение торгового аккаунта</b><small>Не поддерживается и не требуется</small></div><strong class="safe">Отключено</strong></div><div class="setting"><div><b>Личные данные</b><small>Не вводи пароли, данные карты или коды подтверждения.</small></div><strong class="safe">Защита</strong></div></div></section>
 </main>
 </div>
-<footer>Crypto AI Analyst · Версия 0.4 · Источник: CoinGecko · Учебный режим</footer>
+<nav class="bottomnav"><button class="nav active" data-tab="analysis">▥<small>Графики</small></button><button class="nav" data-tab="history">◷<small>История</small></button><button class="nav central" data-tab="results" id="analyse">✦<small>Анализ рынка</small></button><button class="nav" data-tab="assistant">✧<small>Помощник</small></button><button class="nav" data-tab="profile">⚙<small>Настройки</small></button></nav><footer>Crypto AI Analyst · Версия 0.5 · Источник: CoinGecko · Учебный режим</footer>
 <script src="app.js"></script>
 </body></html>
