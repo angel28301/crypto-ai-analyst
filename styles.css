@@ -25,3 +25,5 @@ footer{text-align:center;color:#647d98;font-size:10px;padding:18px;border-top:1p
 .neonbutton{background:linear-gradient(110deg,#075985,#164e63);border-color:#22d3ee}.card{border-radius:20px}.controls label{min-width:0}.live{font-size:10px!important}.bottomnav small{font-size:9px}.neoncontrols select{width:100%}
 
 .chart{height:260px} .chart canvas{display:block} @media(max-width:480px){.chart{height:230px}}
+
+#chart{touch-action:none}.charttools{display:flex;gap:8px;margin:10px 0}.charttools button{background:#102842;color:#edf5ff;border:1px solid #294666;border-radius:8px;padding:10px}.chart{height:320px}
