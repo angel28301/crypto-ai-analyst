@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081426"><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles.css">
 <title>Crypto AI Analyst</title>
@@ -9,7 +9,7 @@
 <body>
 <header class="top">
   <div class="brand"><div class="logo">✦</div><div><b>CRYPTO <span>AI</span></b><small>УЧЕБНАЯ АНАЛИТИЧЕСКАЯ СИСТЕМА</small></div></div>
-  <div class="topright"><span class="live">ЗАГРУЗКА</span><button class="avatar" aria-label="Профиль">А</button></div>
+  <div class="topright"><span class="live" role="status">ЗАГРУЗКА</span><button class="avatar" aria-label="Настройки">⚙</button></div>
 </header>
 <div class="layout">
 <aside class="sidebar">
@@ -22,17 +22,17 @@
 </aside>
 <main>
 <section class="tab active" id="analysis">
-  <div class="heading"><div><div class="eyebrow">АНАЛИТИЧЕСКАЯ ПАНЕЛЬ</div><h1>Обзор рынка</h1><p>Изучай рыночные данные и проверяй гипотезы без реальных сделок.</p></div><span class="tag">ВЕРСИЯ 1.0</span></div>
+  <div class="heading"><div><div class="eyebrow">АНАЛИТИЧЕСКАЯ ПАНЕЛЬ</div><h1>Обзор рынка</h1><p>Изучай рыночные данные и проверяй гипотезы без реальных сделок.</p></div><span class="tag">ВЕРСИЯ 1.1</span></div>
   <div class="grid topcards">
     <article class="card asset-card">
-      <div class="cardhead"><span>Учебный инструмент</span><span class="chip">ИСТОРИЯ ЦЕН</span></div>
+      <div class="cardhead"><span>Рыночные данные</span><span class="chip">KRAKEN · OHLC</span></div>
       <div class="controls">
         <label>АКТИВ<select id="asset"><option>BTC / USD</option><option>ETH / USD</option><option>SOL / USD</option><option>XRP / USD</option><option>BNB / USD</option><option>ADA / USD</option><option>DOGE / USD</option><option>LTC / USD</option><option>AVAX / USD</option><option>LINK / USD</option><option>DOT / USD</option><option>XLM / USD</option></select></label>
         <label>ИНТЕРВАЛ СВЕЧИ<select id="period"><option>1 день</option><option>7 дней</option><option>14 дней</option><option selected>30 дней</option><option>90 дней</option><option>365 дней</option></select></label>
       </div>
-      <div class="price-row"><div><div class="muted tiny">Последняя цена</div><strong id="price">—</strong></div><span class="change">—</span></div>
+      <div id="intervalBar" class="intervalbar" aria-label="Интервал свечи"></div><div class="price-row"><div><div class="muted tiny">Последнее закрытие</div><strong id="price">—</strong></div><span class="change">—</span></div>
       <div class="controls"><label>ВИД ГРАФИКА<select id="chartMode"><option value="candles">Свечной</option><option value="line">Линейный</option></select></label></div><div class="chart"><canvas id="chart"></canvas></div>
-      <div class="charttools"><button id="zoomIn">＋</button><button id="zoomOut">−</button><button id="latest">Последние свечи</button></div><div id="pointInfo" class="muted tiny" aria-live="polite"></div><div class="chartlabels"><span>Публичные данные · USD</span><span>Ожидание данных</span></div>
+      <div class="charttools"><button id="zoomIn">＋</button><button id="zoomOut">−</button><button id="latest">Последние свечи</button></div><div id="pointInfo" class="muted tiny" aria-live="polite"></div><div class="chartlabels"><span>Публичные данные · USD</span><span>Ожидание данных</span></div><div class="sourcebar"><span>Источник: Kraken · закрытые свечи</span><button id="refreshData" type="button">↻ Обновить</button></div>
     </article>
   </div>
 </section>
@@ -54,9 +54,9 @@
 </section>
 <section class="tab" id="history"><div class="heading"><div><div class="eyebrow">ЖУРНАЛ</div><h1>История анализа</h1><p>Список учебных разборов, выполненных в этом браузере.</p></div></div><div class="card"><div id="historyList" class="empty"><div>◷</div><b>История пока пуста</b><small>Выполни учебный разбор на главной странице.</small></div></div></section>
 <section class="tab" id="assistant"><div class="heading"><div><div class="eyebrow">ОБЩЕНИЕ</div><h1>ИИ-помощник</h1><p>Разбирай понятия и учись читать рыночные графики.</p></div></div><div class="card chat"><div class="botbubble">Привет! Я учебный помощник Crypto AI Analyst. Могу объяснить, что такое тренд, волатильность, объём торгов или как проверяют аналитические модели. Я не выдаю команды на открытие сделок.</div><div class="suggestions"><button>Что такое волатильность?</button><button>Как читать свечной график?</button><button>Что такое RSI?</button></div><form id="chatForm"><input id="chatInput" placeholder="Напиши вопрос..." autocomplete="off"><button class="send">➤</button></form><div id="chatReply" class="reply"></div></div></section>
-<section class="tab" id="profile"><div class="heading"><div><div class="eyebrow">ПРИЛОЖЕНИЕ</div><h1>Профиль и настройки</h1><p>Настройки интерфейса и защита данных.</p></div></div><div class="card settings"><div class="setting"><div><b>Язык интерфейса</b><small>Язык приложения</small></div><strong>Русский</strong></div><div class="setting"><div><b>Режим работы</b><small>Только учебная аналитика</small></div><strong>История цен</strong></div><div class="setting"><div><b>Подключение торгового аккаунта</b><small>Не поддерживается и не требуется</small></div><strong class="safe">Отключено</strong></div><div class="setting"><div><b>Личные данные</b><small>Не вводи пароли, данные карты или коды подтверждения.</small></div><strong class="safe">Защита</strong></div></div></section>
+<section class="tab" id="profile"><div class="heading"><div><div class="eyebrow">ПРИЛОЖЕНИЕ</div><h1>Профиль и настройки</h1><p>Настройки интерфейса и защита данных.</p></div></div><div class="card settings"><button class="nav" data-tab="assistant">✧ Учебный помощник</button><div class="setting"><div><b>Язык интерфейса</b><small>Язык приложения</small></div><strong>Русский</strong></div><div class="setting"><div><b>Режим работы</b><small>Только учебная аналитика</small></div><strong>История цен</strong></div><div class="setting"><div><b>Подключение торгового аккаунта</b><small>Не поддерживается и не требуется</small></div><strong class="safe">Отключено</strong></div><div class="setting"><div><b>Личные данные</b><small>Не вводи пароли, данные карты или коды подтверждения.</small></div><strong class="safe">Защита</strong></div></div></section>
 </main>
 </div>
-<nav class="bottomnav"><button class="nav active" data-tab="analysis">▥<small>Графики</small></button><button class="nav" data-tab="history">◷<small>История</small></button><button class="nav central" data-tab="results" >✦<small>Анализ рынка</small></button><button class="nav" data-tab="assistant">✧<small>Помощник</small></button><button class="nav" data-tab="profile">⚙<small>Настройки</small></button></nav><footer>Crypto AI Analyst · Версия 1.0 · Источник: Kraken · Учебный режим</footer>
+<nav class="bottomnav"><button class="nav active" data-tab="analysis">▥<small>Графики</small></button><button class="nav" data-tab="history">◷<small>История</small></button><button class="nav central" data-tab="results" >✦<small>Анализ рынка</small></button><button class="nav" data-tab="profile">⚙<small>Настройки</small></button></nav><footer>Crypto AI Analyst · Версия 1.1 · Источник: Kraken · Учебный режим</footer>
 <script src="app.js"></script>
 </body></html>
