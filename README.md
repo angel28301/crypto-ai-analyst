@@ -1,2 +1,2 @@
-# Crypto AI 0.8
-Offline synthetic educational chart data only; no exchange connection.
+# Crypto AI 0.9
+Educational historical Kraken OHLC viewer. No trading signals. Network access required; API availability not guaranteed.
