@@ -276,7 +276,7 @@ async function load() {
     const days = Number(period.value);
     const minutes = Math.round(days * 1440);
     const interval = minutes === 3 ? 1 : Math.max(1, minutes);
-    const pair = asset.value.split(' / ')[0] + 'USD';
+    const pair = (typeof PAIR_MAP !== 'undefined' && PAIR_MAP[asset.value]) ? PAIR_MAP[asset.value] : asset.value.replace(' / ', '');
 
     const response = await fetch(
       'https://api.kraken.com/0/public/OHLC?pair=' + encodeURIComponent(pair) + '&interval=' + interval,
@@ -544,6 +544,120 @@ document.getElementById('clearStats').addEventListener('click', () => {
   }
 });
 
+// === Списки активов (v1.4) ===
+const CRYPTO_ASSETS = [
+  'BTC / USD',
+  'ETH / USD',
+  'SOL / USD',
+  'BNB / USD',
+  'ADA / USD',
+  'DOGE / USD',
+  'LTC / USD',
+  'AVAX / USD',
+  'LINK / USD',
+  'TON / USD',
+  'TRX / USD',
+  'POL / USD',
+  'BCH / USD',
+  'DOT / USD',
+  'XRP / USD',
+  'XLM / USD',
+  'DASH / USD'
+];
+
+const FOREX_ASSETS = [
+  'EUR / USD',
+  'GBP / USD',
+  'USD / JPY',
+  'AUD / USD',
+  'USD / CAD',
+  'USD / CHF',
+  'EUR / GBP',
+  'EUR / JPY',
+  'GBP / JPY',
+  'NZD / USD',
+  'AUD / JPY',
+  'EUR / AUD',
+  'GBP / AUD'
+];
+
+const PAIR_MAP = {
+  'BTC / USD': 'BTCUSD',
+  'ETH / USD': 'ETHUSD',
+  'SOL / USD': 'SOLUSD',
+  'BNB / USD': 'BNBUSD',
+  'ADA / USD': 'ADAUSD',
+  'DOGE / USD': 'DOGEUSD',
+  'LTC / USD': 'LTCUSD',
+  'AVAX / USD': 'AVAXUSD',
+  'LINK / USD': 'LINKUSD',
+  'TON / USD': 'TONUSD',
+  'TRX / USD': 'TRXUSD',
+  'POL / USD': 'POLUSD',
+  'BCH / USD': 'BCHUSD',
+  'DOT / USD': 'DOTUSD',
+  'XRP / USD': 'XRPUSD',
+  'XLM / USD': 'XLMUSD',
+  'DASH / USD': 'DASHUSD',
+  'EUR / USD': 'EURUSD',
+  'GBP / USD': 'GBPUSD',
+  'USD / JPY': 'USDJPY',
+  'AUD / USD': 'AUDUSD',
+  'USD / CAD': 'USDCAD',
+  'USD / CHF': 'USDCHF',
+  'EUR / GBP': 'EURGBP',
+  'EUR / JPY': 'EURJPY',
+  'GBP / JPY': 'GBPJPY',
+  'NZD / USD': 'NZDUSD',
+  'AUD / JPY': 'AUDJPY',
+  'EUR / AUD': 'EURAUD',
+  'GBP / AUD': 'GBPAUD'
+};
+
+let currentCategory = getSaved('category13', 'crypto');
+
+function fillAssetSelect(category) {
+  const list = category === 'forex' ? FOREX_ASSETS : CRYPTO_ASSETS;
+  const prev = asset.value;
+  asset.replaceChildren(...list.map(name => new Option(name, name)));
+  if (list.includes(prev)) asset.value = prev;
+  else asset.value = list[0];
+
+  document.querySelectorAll('#analysisControls select').forEach(copy => {
+    const labelText = (copy.parentElement && copy.parentElement.textContent) || '';
+    if (/Криптовалюта|Валюта|Актив|пара/i.test(labelText)) {
+      const currentVal = copy.value;
+      copy.replaceChildren(...list.map(name => new Option(name, name)));
+      copy.value = list.includes(currentVal) ? currentVal : list[0];
+    }
+  });
+}
+
+document.querySelectorAll('.cat-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentCategory = btn.dataset.cat;
+    save('category13', currentCategory);
+    fillAssetSelect(currentCategory);
+
+    document.querySelectorAll('#analysisControls label').forEach(l => {
+      if (l.childNodes[0] && l.childNodes[0].nodeType === 3) {
+        const t = l.childNodes[0].textContent.trim();
+        if (/Криптовалюта|Валюта|Актив|пара/i.test(t)) {
+          l.childNodes[0].textContent = currentCategory === 'forex' ? 'Валютная пара' : 'Криптовалюта';
+        }
+      }
+    });
+    schedule();
+  });
+});
+
+document.querySelectorAll('.cat-btn').forEach(btn => {
+  btn.classList.toggle('active', btn.dataset.cat === currentCategory);
+});
+fillAssetSelect(currentCategory);
+
 const intervals = [
   ['1 минута', 1 / 1440],
   ['3 минуты', 3 / 1440],
@@ -554,12 +668,26 @@ const intervals = [
 ];
 period.replaceChildren(...intervals.map(([label, value]) => new Option(label, String(value))));
 period.value = getSaved('period13', '1');
-asset.value = getSaved('asset13', 'BTC / USD');
+
+const savedAsset = getSaved('asset13', null);
+if (savedAsset && (CRYPTO_ASSETS.includes(savedAsset) || FOREX_ASSETS.includes(savedAsset))) {
+  if (FOREX_ASSETS.includes(savedAsset) && currentCategory !== 'forex') {
+    currentCategory = 'forex';
+    save('category13', 'forex');
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cat === 'forex');
+    });
+    fillAssetSelect('forex');
+  }
+  asset.value = savedAsset;
+}
 
 const controls = document.getElementById('analysisControls');
 for (const original of [asset, period]) {
   const label = document.createElement('label');
-  label.textContent = original === asset ? 'Криптовалюта' : 'Таймфрейм';
+  label.textContent = original === asset
+    ? (currentCategory === 'forex' ? 'Валютная пара' : 'Криптовалюта')
+    : 'Таймфрейм';
   const copy = original.cloneNode(true);
   copy.removeAttribute('id');
   copy.value = original.value;
