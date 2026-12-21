@@ -220,7 +220,7 @@ function getVotes(data) {
   return votes;
 }
 
-function makeConsensus(votes) {
+function makeConsensus(votes, rsi = null) {
   let up = 0, down = 0;
   votes.forEach(v => {
     if (v.vote === 'up') up++;
@@ -230,18 +230,24 @@ function makeConsensus(votes) {
   let signal = 'none';
   let confidence = 'Нет чёткого сигнала';
   let direction = '—';
+  let strength = 0;
 
-  if (up >= 3 && up > down) {
+  // Strict 4/4 + RSI filter
+  if (up === 4 && (rsi === null || (rsi > 30 && rsi < 70))) {
     signal = 'up';
     direction = 'ВВЕРХ (Call)';
-    confidence = up === 4 ? 'Очень высокая (4 из 4)' : 'Высокая (3 из 4)';
-  } else if (down >= 3 && down > up) {
+    confidence = 'Очень высокая (4 из 4 + фильтры)';
+    strength = 90 + (rsi ? Math.max(0, 10 - Math.abs(rsi - 50) / 5) : 0);
+  } else if (down === 4 && (rsi === null || (rsi > 30 && rsi < 70))) {
     signal = 'down';
     direction = 'ВНИЗ (Put)';
-    confidence = down === 4 ? 'Очень высокая (4 из 4)' : 'Высокая (3 из 4)';
+    confidence = 'Очень высокая (4 из 4 + фильтры)';
+    strength = 90 + (rsi ? Math.max(0, 10 - Math.abs(rsi - 50) / 5) : 0);
+  } else if (up >= 3 || down >= 3) {
+    confidence = 'Слабый сигнал (не 4/4 или RSI в экстремуме)';
   }
 
-  return { signal, direction, confidence, up, down };
+  return { signal, direction, confidence, up, down, strength: Math.round(strength) };
 }
 
 async function load() {
@@ -357,14 +363,14 @@ document.getElementById('analyse').addEventListener('click', () => {
   }
 
   const votes = getVotes(series);
-  const consensus = makeConsensus(votes);
+  const rsiVal = calcRSI(series, 14);
+  const consensus = makeConsensus(votes, rsiVal);
 
   const delta = (series.at(-1) / series[0] - 1) * 100;
   document.getElementById('delta').textContent = delta.toFixed(2) + '%';
   document.getElementById('bigDelta').textContent = delta.toFixed(2) + '%';
   document.getElementById('resultAsset').textContent = asset.value;
 
-  const rsiVal = calcRSI(series, 14);
   document.getElementById('rsi').textContent = rsiVal !== null ? rsiVal.toFixed(1) : '—';
 
   const macdVal = calcMACD(series);
@@ -383,7 +389,7 @@ document.getElementById('analyse').addEventListener('click', () => {
   panel.dataset.trend = consensus.signal === 'up' ? 'Восходящий' : consensus.signal === 'down' ? 'Нисходящий' : 'Боковой';
 
   document.getElementById('resultTitle').textContent = consensus.direction;
-  document.getElementById('trend').textContent = consensus.confidence;
+  document.getElementById('trend').textContent = consensus.confidence + (consensus.strength ? ' · Сила ' + consensus.strength + '%' : '');
 
   let details = votes.map(v => {
     const icon = v.vote === 'up' ? '▲' : v.vote === 'down' ? '▼' : '●';
@@ -393,7 +399,7 @@ document.getElementById('analyse').addEventListener('click', () => {
   document.getElementById('resultText').innerHTML = 
     '<div style="margin-bottom:12px"><b>Консенсус:</b> ' + consensus.up + ' за рост · ' + consensus.down + ' за снижение</div>' +
     details +
-    '<div style="margin-top:14px;font-size:12px;opacity:0.75">Строгий режим: сигнал только при 3–4 голосах. Не является гарантией прибыли.</div>';
+    '<div style="margin-top:14px;font-size:12px;opacity:0.75">Строгий режим 4/4 + фильтры RSI. Цель винрейта >55%. Не является гарантией прибыли.</div>';
 
   if (consensus.signal !== 'none') {
     lastSignal = {
@@ -403,6 +409,7 @@ document.getElementById('analyse').addEventListener('click', () => {
       direction: consensus.direction,
       signal: consensus.signal,
       confidence: consensus.confidence,
+      strength: consensus.strength,
       time: new Date().toLocaleString('ru-RU'),
       price: series.at(-1)
     };
@@ -432,7 +439,7 @@ function renderPendingSignal() {
   }
   box.innerHTML = 
     '<div class="card" style="background:#0d2136;margin-bottom:12px;padding:14px">' +
-    '<div style="font-weight:700;margin-bottom:6px">' + lastSignal.direction + '</div>' +
+    '<div style="font-weight:700;margin-bottom:6px">' + lastSignal.direction + (lastSignal.strength ? ' · ' + lastSignal.strength + '%' : '') + '</div>' +
     '<div class="muted" style="font-size:12px;margin-bottom:10px">' + lastSignal.asset + ' · ' + lastSignal.period + ' · ' + lastSignal.time + '</div>' +
     '<div style="display:flex;gap:8px">' +
     '<button onclick="markTrade(\'win\')" style="flex:1;background:#10352e;color:#3bd7a3;border:1px solid #3bd7a3;border-radius:8px;padding:10px;cursor:pointer">✓ Прибыль</button>' +
@@ -493,7 +500,8 @@ document.getElementById('runBacktest').addEventListener('click', () => {
   for (let i = 50; i < series.length - 3; i += step) {
     const window = series.slice(0, i + 1);
     const votes = getVotes(window);
-    const consensus = makeConsensus(votes);
+    const rsi = calcRSI(window, 14);
+    const consensus = makeConsensus(votes, rsi);
 
     if (consensus.signal === 'none') continue;
 
@@ -512,7 +520,7 @@ document.getElementById('runBacktest').addEventListener('click', () => {
   document.getElementById('btWinrate').textContent = winrate + '%';
   document.getElementById('btDetails').innerHTML = 
     'Проверено на ' + series.length + ' свечах (' + asset.value + ', ' + period.selectedOptions[0].textContent + ').<br>' +
-    'Учитывались только сильные сигналы (3–4 голоса).<br>' +
+    'Учитывались только сильные сигналы 4/4 + фильтры.<br>' +
     'Результат: направление следующей свечи после сигнала.';
   document.getElementById('backtestResults').style.display = 'block';
 });
@@ -544,7 +552,7 @@ document.getElementById('clearStats').addEventListener('click', () => {
   }
 });
 
-// === Списки активов (v1.4) ===
+// === Списки активов (v1.5) ===
 const CRYPTO_ASSETS = [
   'BTC / USD',
   'ETH / USD',
@@ -724,6 +732,45 @@ syncBar();
 
 document.getElementById('refreshData').onclick = load;
 document.querySelector('.avatar').onclick = () => document.querySelector('.bottomnav [data-tab="profile"]').click();
+
+// === Сканер лучших сделок (v1.5) ===
+document.getElementById('scanBest')?.addEventListener('click', async () => {
+  const resultsEl = document.getElementById('scanResults');
+  resultsEl.innerHTML = '<div class="muted">Сканирование криптовалют... (может занять 20–40 сек)</div>';
+  const list = CRYPTO_ASSETS.slice(0, 8); // ограничение чтобы не перегружать API
+  const results = [];
+
+  for (const name of list) {
+    try {
+      const pair = PAIR_MAP[name];
+      const res = await fetch('https://api.kraken.com/0/public/OHLC?pair=' + pair + '&interval=1');
+      const data = await res.json();
+      const rows = Object.entries(data.result).find(([k, v]) => Array.isArray(v))?.[1];
+      if (!rows || rows.length < 50) continue;
+      const s = rows.slice(-80).map(r => Number(r[4]));
+      const votes = getVotes(s);
+      const rsi = calcRSI(s, 14);
+      const cons = makeConsensus(votes, rsi);
+      if (cons.signal !== 'none' && cons.strength >= 80) {
+        results.push({ name, direction: cons.direction, strength: cons.strength, rsi: rsi?.toFixed(1) });
+      }
+      await new Promise(r => setTimeout(r, 800)); // пауза между запросами
+    } catch (e) { /* skip */ }
+  }
+
+  if (!results.length) {
+    resultsEl.innerHTML = '<div class="muted">Сейчас нет сильных сигналов (4/4 + фильтры). Попробуй позже.</div>';
+    return;
+  }
+
+  results.sort((a, b) => b.strength - a.strength);
+  resultsEl.innerHTML = results.slice(0, 5).map(r => 
+    '<div class="card" style="margin-bottom:10px;padding:12px">' +
+    '<b>' + r.name + '</b> · ' + r.direction + '<br>' +
+    '<small>Сила: ' + r.strength + '% · RSI: ' + r.rsi + '</small>' +
+    '</div>'
+  ).join('');
+});
 
 renderMyStats();
 renderHistory();
