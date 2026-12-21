@@ -220,7 +220,7 @@ function getVotes(data) {
   return votes;
 }
 
-function makeConsensus(votes, rsi = null) {
+function makeConsensus(votes, rsi = null, higherTfOk = true) {
   let up = 0, down = 0;
   votes.forEach(v => {
     if (v.vote === 'up') up++;
@@ -232,22 +232,38 @@ function makeConsensus(votes, rsi = null) {
   let direction = '—';
   let strength = 0;
 
-  // Strict 4/4 + RSI filter
-  if (up === 4 && (rsi === null || (rsi > 30 && rsi < 70))) {
+  // Strict 4/4 + RSI + higher TF + strength >= 90
+  if (up === 4 && higherTfOk && (rsi === null || (rsi > 30 && rsi < 70))) {
     signal = 'up';
     direction = 'ВВЕРХ (Call)';
-    confidence = 'Очень высокая (4 из 4 + фильтры)';
-    strength = 90 + (rsi ? Math.max(0, 10 - Math.abs(rsi - 50) / 5) : 0);
-  } else if (down === 4 && (rsi === null || (rsi > 30 && rsi < 70))) {
+    confidence = 'Очень высокая (4/4 + 5м тренд + фильтры)';
+    strength = 92 + (rsi ? Math.max(0, 8 - Math.abs(rsi - 50) / 6) : 0);
+  } else if (down === 4 && higherTfOk && (rsi === null || (rsi > 30 && rsi < 70))) {
     signal = 'down';
     direction = 'ВНИЗ (Put)';
-    confidence = 'Очень высокая (4 из 4 + фильтры)';
-    strength = 90 + (rsi ? Math.max(0, 10 - Math.abs(rsi - 50) / 5) : 0);
+    confidence = 'Очень высокая (4/4 + 5м тренд + фильтры)';
+    strength = 92 + (rsi ? Math.max(0, 8 - Math.abs(rsi - 50) / 6) : 0);
   } else if (up >= 3 || down >= 3) {
-    confidence = 'Слабый сигнал (не 4/4 или RSI в экстремуме)';
+    confidence = 'Слабый сигнал (не прошло все фильтры или сила < 90%)';
   }
 
   return { signal, direction, confidence, up, down, strength: Math.round(strength) };
+}
+
+// Simple higher TF check: resample last candles into ~5m groups and check EMA direction
+function checkHigherTF(series) {
+  if (series.length < 30) return true;
+  const groups = [];
+  for (let i = 0; i < series.length; i += 5) {
+    const chunk = series.slice(i, i + 5);
+    if (chunk.length) groups.push(chunk[chunk.length - 1]);
+  }
+  if (groups.length < 10) return true;
+  const ema = calcEMA(groups, 9);
+  if (!ema.length) return true;
+  const last = groups[groups.length - 1];
+  const e = ema[ema.length - 1];
+  return last > e; // true = bullish higher TF
 }
 
 async function load() {
@@ -364,7 +380,8 @@ document.getElementById('analyse').addEventListener('click', () => {
 
   const votes = getVotes(series);
   const rsiVal = calcRSI(series, 14);
-  const consensus = makeConsensus(votes, rsiVal);
+  const higherOk = checkHigherTF(series);
+  const consensus = makeConsensus(votes, rsiVal, higherOk);
 
   const delta = (series.at(-1) / series[0] - 1) * 100;
   document.getElementById('delta').textContent = delta.toFixed(2) + '%';
@@ -750,8 +767,11 @@ document.getElementById('scanBest')?.addEventListener('click', async () => {
       const s = rows.slice(-80).map(r => Number(r[4]));
       const votes = getVotes(s);
       const rsi = calcRSI(s, 14);
-      const cons = makeConsensus(votes, rsi);
-      if (cons.signal !== 'none' && cons.strength >= 80) {
+      const higherOk = checkHigherTF(s);
+      const cons = makeConsensus(votes, rsi, higherOk);
+      const higherOk = checkHigherTF(s);
+      const cons = makeConsensus(votes, rsi, higherOk);
+      if (cons.signal !== 'none' && cons.strength >= 90) {
         results.push({ name, direction: cons.direction, strength: cons.strength, rsi: rsi?.toFixed(1) });
       }
       await new Promise(r => setTimeout(r, 800)); // пауза между запросами

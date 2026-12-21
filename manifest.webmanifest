@@ -1,11 +1,11 @@
 {
-  "name": "Crypto AI Analyst 1.5",
+  "name": "Crypto AI Analyst 1.6",
   "short_name": "Crypto AI",
   "lang": "ru",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#071.52",
-  "theme_color": "#081.56",
+  "background_color": "#071.62",
+  "theme_color": "#081.66",
   "icons": [
     {
       "src": "icon.svg",
