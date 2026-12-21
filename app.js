@@ -6,6 +6,7 @@ function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {
 mode.value = getSaved("chartMode", "candles"); mode.onchange = () => { save("chartMode", mode.value); draw() };
 let times = [], selected = -1;
 let viewCount = 60, offset = 0;
+
 function draw() {
   const all = [series, candles, times];
   const end = Math.max(2, series.length - offset), start = Math.max(0, end - viewCount);
@@ -13,6 +14,7 @@ function draw() {
   try { render() } finally { [series, candles, times] = all }
 }
 function clamp() { offset = Math.max(0, Math.min(offset, Math.max(0, series.length - viewCount))); selected = -1; draw() }
+
 const fingers = new Map(); let pinch = 0, carry = 0;
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e.clientX); carry = 0; if (fingers.size === 2) pinch = Math.abs([...fingers.values()][0] - [...fingers.values()][1]) });
 canvas.addEventListener('pointermove', e => {
@@ -89,10 +91,12 @@ document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () =>
 const asset = document.getElementById('asset'), period = document.getElementById('period');
 const status = document.querySelector('.live'), stamp = document.querySelector('.chartlabels span:last-child');
 const price = document.getElementById('price'), change = document.querySelector('.change');
-let request = 0, controller, records = getSaved("history09", []), pending, cache = new Map();
+let request = 0, controller, records = getSaved("history13", []), pending;
+let myTrades = getSaved("myTrades13", []);
+let lastSignal = null;
+
 const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(n);
 
-// ===================== INDICATOR CALCULATIONS =====================
 function calcEMA(data, period) {
   if (data.length < period) return [];
   const k = 2 / (period + 1);
@@ -120,28 +124,24 @@ function calcRSI(data, period = 14) {
     avgLoss = (avgLoss * (period - 1) + Math.max(-diff, 0)) / period;
   }
   if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
-  const rs = avgGain / avgLoss;
-  return 100 - (100 / (1 + rs));
+  return 100 - (100 / (1 + avgGain / avgLoss));
 }
 
 function calcMACD(data) {
   const ema12 = calcEMA(data, 12);
   const ema26 = calcEMA(data, 26);
   if (ema12.length < 26 || ema26.length < 1) return null;
-  // Align lengths
   const macdLine = [];
-  const offset = data.length - ema26.length;
+  const offset = ema12.length - ema26.length;
   for (let i = 0; i < ema26.length; i++) {
-    const idx12 = i + (ema12.length - ema26.length);
-    macdLine.push(ema12[idx12] - ema26[i]);
+    macdLine.push(ema12[i + offset] - ema26[i]);
   }
   const signal = calcEMA(macdLine, 9);
   if (!signal.length) return null;
-  const hist = macdLine[macdLine.length - 1] - signal[signal.length - 1];
   return {
     macd: macdLine[macdLine.length - 1],
     signal: signal[signal.length - 1],
-    hist
+    hist: macdLine[macdLine.length - 1] - signal[signal.length - 1]
   };
 }
 
@@ -159,78 +159,60 @@ function calcBollinger(data, period = 20, mult = 2) {
   };
 }
 
-// ===================== SIGNAL LOGIC =====================
 function getVotes(data) {
   const votes = [];
   const last = data[data.length - 1];
 
-  // 1. EMA 9 / 21
   const ema9 = calcEMA(data, 9);
   const ema21 = calcEMA(data, 21);
-  let emaVote = 'neutral';
-  let emaText = 'Мало данных';
+  let emaVote = 'neutral', emaText = 'Мало данных';
   if (ema9.length && ema21.length) {
     const e9 = ema9[ema9.length - 1];
     const e21 = ema21[ema21.length - 1];
     if (last > e9 && e9 > e21) {
-      emaVote = 'up';
-      emaText = 'Цена выше EMA9 и EMA21 (бычий)';
+      emaVote = 'up'; emaText = 'Цена выше EMA9 и EMA21 (бычий)';
     } else if (last < e9 && e9 < e21) {
-      emaVote = 'down';
-      emaText = 'Цена ниже EMA9 и EMA21 (медвежий)';
+      emaVote = 'down'; emaText = 'Цена ниже EMA9 и EMA21 (медвежий)';
     } else {
       emaText = 'Смешанный сигнал EMA';
     }
   }
   votes.push({ name: 'EMA 9/21', vote: emaVote, text: emaText });
 
-  // 2. RSI (14)
   const rsi = calcRSI(data, 14);
-  let rsiVote = 'neutral';
-  let rsiText = 'Мало данных';
+  let rsiVote = 'neutral', rsiText = 'Мало данных';
   if (rsi !== null) {
-    rsiText = `RSI = ${rsi.toFixed(1)}`;
-    if (rsi > 55) { rsiVote = 'up'; rsiText += ' (давление покупателей)'; }
-    else if (rsi < 45) { rsiVote = 'down'; rsiText += ' (давление продавцов)'; }
-    else { rsiText += ' (нейтральная зона)'; }
+    rsiText = 'RSI = ' + rsi.toFixed(1);
+    if (rsi > 55) { rsiVote = 'up'; rsiText += ' (покупатели)'; }
+    else if (rsi < 45) { rsiVote = 'down'; rsiText += ' (продавцы)'; }
+    else { rsiText += ' (нейтрально)'; }
   }
   votes.push({ name: 'RSI (14)', vote: rsiVote, text: rsiText });
 
-  // 3. MACD
   const macd = calcMACD(data);
-  let macdVote = 'neutral';
-  let macdText = 'Мало данных';
+  let macdVote = 'neutral', macdText = 'Мало данных';
   if (macd) {
-    macdText = `Hist: ${macd.hist.toFixed(4)}`;
+    macdText = 'Hist: ' + macd.hist.toFixed(4);
     if (macd.hist > 0 && macd.macd > macd.signal) {
-      macdVote = 'up';
-      macdText += ' (бычий импульс)';
+      macdVote = 'up'; macdText += ' (бычий)';
     } else if (macd.hist < 0 && macd.macd < macd.signal) {
-      macdVote = 'down';
-      macdText += ' (медвежий импульс)';
+      macdVote = 'down'; macdText += ' (медвежий)';
     } else {
-      macdText += ' (слабый / смешанный)';
+      macdText += ' (слабый)';
     }
   }
   votes.push({ name: 'MACD', vote: macdVote, text: macdText });
 
-  // 4. Bollinger Bands
   const bb = calcBollinger(data, 20, 2);
-  let bbVote = 'neutral';
-  let bbText = 'Мало данных';
+  let bbVote = 'neutral', bbText = 'Мало данных';
   if (bb) {
-    const pos = (bb.price - bb.lower) / (bb.upper - bb.lower);
-    bbText = `Цена внутри полос`;
     if (bb.price <= bb.lower * 1.002) {
-      bbVote = 'up';
-      bbText = 'Цена у нижней полосы (возможен отскок вверх)';
+      bbVote = 'up'; bbText = 'У нижней полосы (отскок вверх)';
     } else if (bb.price >= bb.upper * 0.998) {
-      bbVote = 'down';
-      bbText = 'Цена у верхней полосы (возможен отскок вниз)';
-    } else if (pos > 0.6) {
-      bbText = 'Цена ближе к верхней полосе';
-    } else if (pos < 0.4) {
-      bbText = 'Цена ближе к нижней полосе';
+      bbVote = 'down'; bbText = 'У верхней полосы (отскок вниз)';
+    } else {
+      const pos = (bb.price - bb.lower) / (bb.upper - bb.lower);
+      bbText = pos > 0.6 ? 'Ближе к верхней полосе' : pos < 0.4 ? 'Ближе к нижней полосе' : 'В середине полос';
     }
   }
   votes.push({ name: 'Bollinger', vote: bbVote, text: bbText });
@@ -248,34 +230,20 @@ function makeConsensus(votes) {
   let signal = 'none';
   let confidence = 'Нет чёткого сигнала';
   let direction = '—';
-  let colorClass = '';
 
   if (up >= 3 && up > down) {
     signal = 'up';
     direction = 'ВВЕРХ (Call)';
     confidence = up === 4 ? 'Очень высокая (4 из 4)' : 'Высокая (3 из 4)';
-    colorClass = 'up';
   } else if (down >= 3 && down > up) {
     signal = 'down';
     direction = 'ВНИЗ (Put)';
     confidence = down === 4 ? 'Очень высокая (4 из 4)' : 'Высокая (3 из 4)';
-    colorClass = 'down';
-  } else if (up === 2 && down <= 1) {
-    signal = 'up';
-    direction = 'ВВЕРХ (Call)';
-    confidence = 'Слабая (2 из 4)';
-    colorClass = 'up-weak';
-  } else if (down === 2 && up <= 1) {
-    signal = 'down';
-    direction = 'ВНИЗ (Put)';
-    confidence = 'Слабая (2 из 4)';
-    colorClass = 'down-weak';
   }
 
-  return { signal, direction, confidence, up, down, colorClass };
+  return { signal, direction, confidence, up, down };
 }
 
-// ===================== DATA LOADING =====================
 async function load() {
   const seq = ++request;
   controller?.abort();
@@ -289,7 +257,6 @@ async function load() {
   status.textContent = 'ЗАГРУЗКА';
   stamp.textContent = 'Ожидание данных';
 
-  // Reset result panel
   ['delta', 'trend', 'volatility', 'volume', 'rsi', 'macd', 'ema'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = '—';
@@ -299,7 +266,8 @@ async function load() {
   document.getElementById('trendPanel').dataset.trend = '';
   document.getElementById('resultTitle').textContent = 'Ожидание анализа';
   document.getElementById('resultText').textContent = 'Выбери актив и таймфрейм, затем нажми «Анализировать рынок».';
-  document.getElementById('signalBox')?.remove();
+  document.getElementById('trend').textContent = '—';
+  lastSignal = null;
 
   const own = controller;
   const timer = setTimeout(() => own.abort(), 15000);
@@ -321,9 +289,8 @@ async function load() {
     const rows = Object.entries(payload.result).find(([k, v]) => k !== 'last' && Array.isArray(v))?.[1];
     if (!rows) throw Error('No data');
 
-    let recent = rows.slice(0, -1); // exclude forming candle
+    let recent = rows.slice(0, -1);
 
-    // Special aggregation for 3 minutes
     if (minutes === 3) {
       const groups = new Map();
       for (const r of recent) {
@@ -334,30 +301,16 @@ async function load() {
       }
       recent = [...groups]
         .filter(([k, g]) => g.length === 3 && g.every((r, i) => Number(r[0]) === k + i * 60))
-        .map(([k, g]) => [
-          k,
-          g[0][1],
-          Math.max(...g.map(r => Number(r[2]))),
-          Math.min(...g.map(r => Number(r[3]))),
-          g[2][4],
-          0,
-          g.reduce((a, r) => a + Number(r[6]), 0)
-        ]);
+        .map(([k, g]) => [k, g[0][1], Math.max(...g.map(r => Number(r[2]))), Math.min(...g.map(r => Number(r[3]))), g[2][4], 0, g.reduce((a, r) => a + Number(r[6]), 0)]);
     }
 
-    if (recent.length < 30) throw Error('Not enough data');
-
-    const data = { prices: recent.map(r => [Number(r[0]) * 1000, Number(r[4])]) };
-    const nextCandles = recent.map(r => r.slice(1, 5).map(Number));
+    if (recent.length < 40) throw Error('Not enough data');
 
     if (seq !== request) return;
 
-    const points = data.prices;
-    if (!Array.isArray(points) || points.length < 30) throw Error('Invalid data');
-
-    candles = nextCandles;
-    times = points.map(p => p[0]);
-    series = points.map(p => p[1]);
+    candles = recent.map(r => r.slice(1, 5).map(Number));
+    times = recent.map(r => Number(r[0]) * 1000);
+    series = recent.map(r => Number(r[4]));
     draw();
 
     price.textContent = money(series.at(-1));
@@ -367,29 +320,22 @@ async function load() {
 
     status.dataset.state = 'ok';
     status.textContent = 'KRAKEN';
-    stamp.textContent = new Date(points.at(-1)[0] + interval * 60000).toLocaleString('ru-RU');
-    document.getElementById('resultText').textContent = 'Данные загружены. Нажми «Анализировать рынок» для получения сигнала.';
+    stamp.textContent = new Date(times.at(-1) + interval * 60000).toLocaleString('ru-RU');
+    document.getElementById('resultText').textContent = 'Данные загружены. Нажми «Анализировать рынок».';
   } catch (e) {
     if (seq !== request) return;
     status.dataset.state = 'error';
     status.textContent = 'НЕТ ДАННЫХ';
     stamp.textContent = 'Ошибка загрузки';
-    document.getElementById('resultText').textContent = 'Котировки недоступны. Проверь интернет или выбери другой актив/таймфрейм.';
+    document.getElementById('resultText').textContent = 'Котировки недоступны. Проверь интернет или выбери другой актив.';
   } finally {
     clearTimeout(timer);
   }
 }
 
 function schedule() {
-  save("period09", period.value);
-  save("asset09", asset.value);
-  document.getElementById('trendPanel').dataset.trend = '';
-  ['bigDelta', 'resultAsset', 'trend', 'delta', 'rsi', 'macd', 'ema', 'volatility', 'volume'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = '—';
-  });
-  document.getElementById('resultTitle').textContent = 'Ожидание анализа';
-  document.getElementById('signalBox')?.remove();
+  save("period13", period.value);
+  save("asset13", asset.value);
   clearTimeout(pending);
   ++request;
   controller?.abort();
@@ -404,23 +350,20 @@ function schedule() {
 asset.addEventListener('change', schedule);
 period.addEventListener('change', schedule);
 
-// ===================== ANALYSE BUTTON =====================
 document.getElementById('analyse').addEventListener('click', () => {
-  if (series.length < 30) {
-    document.getElementById('resultText').textContent = 'Недостаточно данных для надёжного анализа. Выбери больший период или подожди загрузки.';
+  if (series.length < 40) {
+    document.getElementById('resultText').textContent = 'Недостаточно данных. Выбери больший период.';
     return;
   }
 
   const votes = getVotes(series);
   const consensus = makeConsensus(votes);
 
-  // Update basic metrics
   const delta = (series.at(-1) / series[0] - 1) * 100;
   document.getElementById('delta').textContent = delta.toFixed(2) + '%';
   document.getElementById('bigDelta').textContent = delta.toFixed(2) + '%';
   document.getElementById('resultAsset').textContent = asset.value;
 
-  // RSI, MACD, EMA values for the cards
   const rsiVal = calcRSI(series, 14);
   document.getElementById('rsi').textContent = rsiVal !== null ? rsiVal.toFixed(1) : '—';
 
@@ -436,28 +379,39 @@ document.getElementById('analyse').addEventListener('click', () => {
   document.getElementById('volatility').textContent = vol.toFixed(2) + '%';
   document.getElementById('volume').textContent = series.length;
 
-  // Main signal display
   const panel = document.getElementById('trendPanel');
   panel.dataset.trend = consensus.signal === 'up' ? 'Восходящий' : consensus.signal === 'down' ? 'Нисходящий' : 'Боковой';
 
   document.getElementById('resultTitle').textContent = consensus.direction;
   document.getElementById('trend').textContent = consensus.confidence;
 
-  // Detailed text
   let details = votes.map(v => {
     const icon = v.vote === 'up' ? '▲' : v.vote === 'down' ? '▼' : '●';
-    return `${icon} ${v.name}: ${v.text}`;
+    return icon + ' ' + v.name + ': ' + v.text;
   }).join('<br>');
 
-  document.getElementById('resultText').innerHTML = `
-    <div style="margin-bottom:12px"><b>Консенсус:</b> ${consensus.up} за рост · ${consensus.down} за снижение</div>
-    ${details}
-    <div style="margin-top:14px;font-size:12px;opacity:0.75">
-      Это аналитический сигнал на основе 4 индикаторов. Не является гарантией прибыли и не призывом к сделке.
-    </div>
-  `;
+  document.getElementById('resultText').innerHTML = 
+    '<div style="margin-bottom:12px"><b>Консенсус:</b> ' + consensus.up + ' за рост · ' + consensus.down + ' за снижение</div>' +
+    details +
+    '<div style="margin-top:14px;font-size:12px;opacity:0.75">Строгий режим: сигнал только при 3–4 голосах. Не является гарантией прибыли.</div>';
 
-  // Save to history
+  if (consensus.signal !== 'none') {
+    lastSignal = {
+      id: Date.now(),
+      asset: asset.value,
+      period: period.selectedOptions[0].textContent,
+      direction: consensus.direction,
+      signal: consensus.signal,
+      confidence: consensus.confidence,
+      time: new Date().toLocaleString('ru-RU'),
+      price: series.at(-1)
+    };
+    renderPendingSignal();
+  } else {
+    lastSignal = null;
+    renderPendingSignal();
+  }
+
   records.unshift({
     asset: asset.value,
     period: period.selectedOptions[0].textContent,
@@ -466,31 +420,130 @@ document.getElementById('analyse').addEventListener('click', () => {
     time: new Date().toLocaleString('ru-RU')
   });
   records = records.slice(0, 200);
-  save("history09", records);
+  save("history13", records);
   renderHistory();
-  document.getElementById('historyCount').textContent = 'Разборов: ' + records.length;
 });
 
-// ===================== CHAT & HISTORY =====================
-const answers = {
-  'Что такое волатильность?': 'Волатильность — это мера того, насколько сильно и быстро меняется цена за выбранный период. Высокая волатильность означает более крупные колебания, но не указывает сама по себе направление движения.',
-  'Как читать свечной график?': 'Свеча обычно показывает цену открытия, закрытия, максимум и минимум за выбранный интервал. Тело отражает разницу между открытием и закрытием, а тени — диапазон колебаний.',
-  'Что такое RSI?': 'RSI — индикатор относительной силы, который оценивает скорость и величину недавних изменений цены. Его часто используют как один из нескольких признаков, но он не предсказывает рынок самостоятельно.'
+function renderPendingSignal() {
+  const box = document.getElementById('pendingSignals');
+  if (!lastSignal) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = 
+    '<div class="card" style="background:#0d2136;margin-bottom:12px;padding:14px">' +
+    '<div style="font-weight:700;margin-bottom:6px">' + lastSignal.direction + '</div>' +
+    '<div class="muted" style="font-size:12px;margin-bottom:10px">' + lastSignal.asset + ' · ' + lastSignal.period + ' · ' + lastSignal.time + '</div>' +
+    '<div style="display:flex;gap:8px">' +
+    '<button onclick="markTrade(\'win\')" style="flex:1;background:#10352e;color:#3bd7a3;border:1px solid #3bd7a3;border-radius:8px;padding:10px;cursor:pointer">✓ Прибыль</button>' +
+    '<button onclick="markTrade(\'loss\')" style="flex:1;background:#39212b;color:#ed7979;border:1px solid #ed7979;border-radius:8px;padding:10px;cursor:pointer">✗ Убыток</button>' +
+    '<button onclick="markTrade(\'skip\')" style="background:#1a2a3a;color:#91a7c0;border:1px solid #294666;border-radius:8px;padding:10px 12px;cursor:pointer">Пропуск</button>' +
+    '</div></div>';
+}
+
+window.markTrade = function(result) {
+  if (!lastSignal) return;
+  if (result !== 'skip') {
+    myTrades.unshift({
+      ...lastSignal,
+      result: result,
+      markedAt: new Date().toLocaleString('ru-RU')
+    });
+    myTrades = myTrades.slice(0, 300);
+    save("myTrades13", myTrades);
+  }
+  lastSignal = null;
+  renderPendingSignal();
+  renderMyStats();
 };
-document.querySelectorAll('.suggestions button').forEach(b => b.addEventListener('click', () => {
-  document.getElementById('chatReply').textContent = answers[b.textContent];
-}));
-document.getElementById('chatForm').addEventListener('submit', e => {
-  e.preventDefault();
-  const q = document.getElementById('chatInput').value.trim();
-  if (!q) return;
-  document.getElementById('chatReply').textContent = 'Это локальный демонстрационный интерфейс без подключённой языковой модели. Твой вопрос: ' + q;
-  document.getElementById('chatInput').value = '';
+
+function renderMyStats() {
+  const total = myTrades.length;
+  const wins = myTrades.filter(t => t.result === 'win').length;
+  const winrate = total ? ((wins / total) * 100).toFixed(1) + '%' : '—';
+
+  document.getElementById('myTotal').textContent = total;
+  document.getElementById('myWin').textContent = wins;
+  document.getElementById('myWinrate').textContent = winrate;
+
+  const list = document.getElementById('myTradesList');
+  if (!total) {
+    list.className = 'empty';
+    list.innerHTML = '<div>◷</div><b>Пока нет отмеченных сделок</b><small>Сделай анализ и отметь результат здесь.</small>';
+    return;
+  }
+  list.className = '';
+  list.innerHTML = myTrades.slice(0, 30).map(t => 
+    '<div class="setting" style="padding:10px 0">' +
+    '<div><b style="color:' + (t.result === 'win' ? '#3bd7a3' : '#ed7979') + '">' + (t.result === 'win' ? '✓ Прибыль' : '✗ Убыток') + '</b>' +
+    '<small style="display:block;margin-top:2px">' + t.direction + ' · ' + t.asset + ' · ' + t.period + '</small></div>' +
+    '<strong style="font-size:11px;color:#91a7c0">' + t.time + '</strong></div>'
+  ).join('');
+}
+
+document.getElementById('runBacktest').addEventListener('click', () => {
+  if (series.length < 80) {
+    alert('Недостаточно данных для бэктеста. Выбери больший период или другой актив.');
+    return;
+  }
+
+  let signals = 0, wins = 0;
+  const step = 5;
+
+  for (let i = 50; i < series.length - 3; i += step) {
+    const window = series.slice(0, i + 1);
+    const votes = getVotes(window);
+    const consensus = makeConsensus(votes);
+
+    if (consensus.signal === 'none') continue;
+
+    signals++;
+    const future = series[i + 1];
+    const current = series[i];
+
+    if (consensus.signal === 'up' && future > current) wins++;
+    if (consensus.signal === 'down' && future < current) wins++;
+  }
+
+  const winrate = signals ? ((wins / signals) * 100).toFixed(1) : 0;
+
+  document.getElementById('btTotal').textContent = signals;
+  document.getElementById('btWin').textContent = wins;
+  document.getElementById('btWinrate').textContent = winrate + '%';
+  document.getElementById('btDetails').innerHTML = 
+    'Проверено на ' + series.length + ' свечах (' + asset.value + ', ' + period.selectedOptions[0].textContent + ').<br>' +
+    'Учитывались только сильные сигналы (3–4 голоса).<br>' +
+    'Результат: направление следующей свечи после сигнала.';
+  document.getElementById('backtestResults').style.display = 'block';
 });
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (!records.length) {
+    list.className = 'empty';
+    list.innerHTML = '<div>◷</div><b>История пока пуста</b><small>Выполни анализ.</small>';
+    return;
+  }
+  list.className = '';
+  list.innerHTML = records.slice(0, 50).map(x => 
+    '<div class="setting"><div><b>' + (x.signal || '—') + '</b><br><small>' + x.asset + ' · ' + x.period + '</small></div>' +
+    '<strong style="font-size:11px">' + x.time + '</strong></div>'
+  ).join('');
+}
 
-// ===================== INIT =====================
+document.getElementById('clearStats').addEventListener('click', () => {
+  if (confirm('Удалить всю статистику и историю?')) {
+    myTrades = [];
+    records = [];
+    save("myTrades13", []);
+    save("history13", []);
+    renderMyStats();
+    renderHistory();
+    lastSignal = null;
+    renderPendingSignal();
+  }
+});
+
 const intervals = [
   ['1 минута', 1 / 1440],
   ['3 минуты', 3 / 1440],
@@ -500,8 +553,8 @@ const intervals = [
   ['1 неделя', 7]
 ];
 period.replaceChildren(...intervals.map(([label, value]) => new Option(label, String(value))));
-period.value = getSaved('period09', '1');
-asset.value = getSaved('asset09', 'BTC / USD');
+period.value = getSaved('period13', '1');
+asset.value = getSaved('asset13', 'BTC / USD');
 
 const controls = document.getElementById('analysisControls');
 for (const original of [asset, period]) {
@@ -517,20 +570,6 @@ for (const original of [asset, period]) {
     original.dispatchEvent(new Event('change'));
   });
   original.addEventListener('change', () => copy.value = original.value);
-}
-
-function renderHistory() {
-  document.getElementById('historyCount').textContent = 'Разборов: ' + records.length;
-  const list = document.getElementById('historyList');
-  if (!records.length) return;
-  list.className = '';
-  list.replaceChildren();
-  for (const x of records) {
-    const div = document.createElement('div');
-    div.className = 'setting';
-    div.innerHTML = `<b>${x.signal || '—'}</b><br>${x.asset} · ${x.period} · ${x.time}`;
-    list.append(div);
-  }
 }
 
 const bar = document.getElementById('intervalBar');
@@ -550,7 +589,6 @@ for (const [i, opt] of Array.from(period.options).entries()) {
 function syncBar() {
   for (const b of bar.children) {
     b.classList.toggle('chosen', b.dataset.value === period.value);
-    b.setAttribute('aria-pressed', String(b.dataset.value === period.value));
   }
 }
 period.addEventListener('change', syncBar);
@@ -559,5 +597,6 @@ syncBar();
 document.getElementById('refreshData').onclick = load;
 document.querySelector('.avatar').onclick = () => document.querySelector('.bottomnav [data-tab="profile"]').click();
 
+renderMyStats();
 renderHistory();
 load();

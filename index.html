@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="styles.css">
-<title>Crypto AI Analyst 1.2</title>
+<title>Crypto AI Analyst 1.3</title>
 </head>
 <body>
 <header class="top">
@@ -15,7 +15,7 @@
     <div class="logo">✦</div>
     <div>
       <b>CRYPTO <span>AI</span></b>
-      <small>АНАЛИТИЧЕСКАЯ СИСТЕМА · v1.2</small>
+      <small>АНАЛИТИЧЕСКАЯ СИСТЕМА · v1.3</small>
     </div>
   </div>
   <div class="topright">
@@ -28,9 +28,10 @@
   <aside class="sidebar">
     <div class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
     <button class="nav active" data-tab="analysis"><span>◈</span> Графики</button>
-    <button class="nav" data-tab="history"><span>◷</span> История анализа</button>
-    <button class="nav" data-tab="assistant"><span>✧</span> ИИ-помощник</button>
-    <button class="nav" data-tab="profile"><span>♙</span> Профиль и настройки</button>
+    <button class="nav" data-tab="results"><span>✦</span> Анализ</button>
+    <button class="nav" data-tab="stats"><span>📊</span> Статистика</button>
+    <button class="nav" data-tab="history"><span>◷</span> История</button>
+    <button class="nav" data-tab="profile"><span>♙</span> Настройки</button>
     <div class="side-bottom">
       <div class="shield">♢</div>
       <b>Приватность прежде всего</b>
@@ -45,9 +46,9 @@
         <div>
           <div class="eyebrow">АНАЛИТИЧЕСКАЯ ПАНЕЛЬ</div>
           <h1>Обзор рынка</h1>
-          <p>Выбери актив и таймфрейм, затем получи консенсусный сигнал на основе 4 индикаторов.</p>
+          <p>Выбери актив и таймфрейм, затем получи консенсусный сигнал.</p>
         </div>
-        <span class="tag">ВЕРСИЯ 1.2</span>
+        <span class="tag">ВЕРСИЯ 1.3</span>
       </div>
 
       <div class="grid topcards">
@@ -140,7 +141,7 @@
 
       <div class="cardhead resulthead">
         <h3>Консенсусный сигнал</h3>
-        <span>4 индикатора</span>
+        <span>4 индикатора · строгий фильтр</span>
       </div>
 
       <article class="card trendpanel" id="trendPanel">
@@ -152,7 +153,7 @@
           </div>
         </div>
         <h2 id="resultTitle">Ожидание анализа</h2>
-        <p id="resultText">Выбери актив и таймфрейм, затем нажми кнопку «Анализировать рынок».</p>
+        <p id="resultText">Выбери актив и таймфрейм, затем нажми «Анализировать рынок».</p>
         <b id="trend">—</b>
       </article>
 
@@ -160,7 +161,7 @@
         <article class="card metric">
           <span>ИЗМЕНЕНИЕ ЦЕНЫ</span>
           <b id="delta">—</b>
-          <small>За выбранный период</small>
+          <small>За период</small>
         </article>
         <article class="card metric">
           <span>RSI (14)</span>
@@ -180,60 +181,81 @@
       </div>
 
       <div class="card">
-        <p>Сигнал строится на согласии 4 индикаторов: EMA 9/21, RSI, MACD и Bollinger Bands.</p>
+        <p>Сигнал строится на согласии минимум 3 из 4 индикаторов (строгий режим).</p>
         <span id="volatility">—</span> · Отсчётов: <span id="volume">—</span>
       </div>
+    </section>
 
-      <div class="grid bottomgrid">
-        <article class="card">
-          <div class="cardhead">
-            <h3>Как работает анализ v1.2</h3>
-            <span class="chip">4 шага</span>
-          </div>
-          <div class="steps">
-            <div>
-              <i>01</i>
-              <section>
-                <b>Получение данных</b>
-                <small>Публичные закрытые свечи с Kraken.</small>
-              </section>
-            </div>
-            <div>
-              <i>02</i>
-              <section>
-                <b>Расчёт 4 индикаторов</b>
-                <small>EMA 9/21 · RSI(14) · MACD · Bollinger Bands</small>
-              </section>
-            </div>
-            <div>
-              <i>03</i>
-              <section>
-                <b>Голосование</b>
-                <small>Каждый индикатор даёт голос: Вверх / Вниз / Нейтрально.</small>
-              </section>
-            </div>
-            <div>
-              <i>04</i>
-              <section>
-                <b>Консенсус</b>
-                <small>Сильный сигнал при 3–4 голосах в одну сторону.</small>
-              </section>
-            </div>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="cardhead">
-            <h3>Журнал проверок</h3>
-            <span class="chip">ЛОКАЛЬНО</span>
-          </div>
-          <div class="empty">
-            <div>◷</div>
-            <b id="historyCount">Пока нет записей</b>
-            <small>Каждый анализ можно сохранить и позднее сравнить.</small>
-          </div>
-        </article>
+    <!-- TAB: STATISTICS (NEW in 1.3) -->
+    <section class="tab" id="stats">
+      <div class="heading">
+        <div>
+          <div class="eyebrow">СТАТИСТИКА</div>
+          <h1>Статистика сигналов</h1>
+          <p>Личные результаты и симуляция бота.</p>
+        </div>
+        <span class="tag">НОВОЕ</span>
       </div>
+
+      <!-- My Trades -->
+      <article class="card" style="margin-bottom:16px">
+        <div class="cardhead">
+          <h3>Мои сделки</h3>
+          <span class="chip">Ручная отметка</span>
+        </div>
+        <p class="muted" style="font-size:13px;margin:8px 0 12px">После сигнала отметь результат своей сделки на демо или реальном счёте.</p>
+        
+        <div id="myStatsSummary" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">
+          <div class="statbox" style="text-align:center;padding:12px">
+            <small>Всего</small>
+            <strong id="myTotal">0</strong>
+          </div>
+          <div class="statbox" style="text-align:center;padding:12px">
+            <small>Прибыль</small>
+            <strong id="myWin" style="color:#3bd7a3">0</strong>
+          </div>
+          <div class="statbox" style="text-align:center;padding:12px">
+            <small>Винрейт</small>
+            <strong id="myWinrate">—</strong>
+          </div>
+        </div>
+
+        <div id="pendingSignals" style="margin-bottom:12px"></div>
+        <div id="myTradesList" class="empty">
+          <div>◷</div>
+          <b>Пока нет отмеченных сделок</b>
+          <small>Сделай анализ и отметь результат здесь.</small>
+        </div>
+      </article>
+
+      <!-- Bot Simulation -->
+      <article class="card">
+        <div class="cardhead">
+          <h3>Симуляция бота</h3>
+          <span class="chip">Автобэктест</span>
+        </div>
+        <p class="muted" style="font-size:13px;margin:8px 0 12px">Бот проверяет свои сигналы на истории выбранного актива и таймфрейма.</p>
+        
+        <button class="primary neonbutton" id="runBacktest" style="margin-bottom:16px">▶ Запустить проверку на истории</button>
+
+        <div id="backtestResults" style="display:none">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">
+            <div class="statbox" style="text-align:center;padding:12px">
+              <small>Сигналов</small>
+              <strong id="btTotal">0</strong>
+            </div>
+            <div class="statbox" style="text-align:center;padding:12px">
+              <small>Прибыльных</small>
+              <strong id="btWin" style="color:#3bd7a3">0</strong>
+            </div>
+            <div class="statbox" style="text-align:center;padding:12px">
+              <small>Винрейт</small>
+              <strong id="btWinrate">—</strong>
+            </div>
+          </div>
+          <div id="btDetails" class="muted" style="font-size:13px"></div>
+        </div>
+      </article>
     </section>
 
     <!-- TAB: HISTORY -->
@@ -254,32 +276,6 @@
       </div>
     </section>
 
-    <!-- TAB: ASSISTANT -->
-    <section class="tab" id="assistant">
-      <div class="heading">
-        <div>
-          <div class="eyebrow">ОБЩЕНИЕ</div>
-          <h1>ИИ-помощник</h1>
-          <p>Разбирай понятия и учись читать рыночные графики.</p>
-        </div>
-      </div>
-      <div class="card chat">
-        <div class="botbubble">
-          Привет! Я учебный помощник Crypto AI Analyst 1.2. Могу объяснить, что такое тренд, волатильность, RSI, MACD или Bollinger Bands. Я не выдаю команды на открытие сделок.
-        </div>
-        <div class="suggestions">
-          <button>Что такое волатильность?</button>
-          <button>Как читать свечной график?</button>
-          <button>Что такое RSI?</button>
-        </div>
-        <form id="chatForm">
-          <input id="chatInput" placeholder="Напиши вопрос..." autocomplete="off">
-          <button class="send">➤</button>
-        </form>
-        <div id="chatReply" class="reply"></div>
-      </div>
-    </section>
-
     <!-- TAB: PROFILE -->
     <section class="tab" id="profile">
       <div class="heading">
@@ -290,20 +286,19 @@
         </div>
       </div>
       <div class="card settings">
-        <button class="nav" data-tab="assistant">✧ Учебный помощник</button>
         <div class="setting">
           <div>
-            <b>Язык интерфейса</b>
-            <small>Язык приложения</small>
+            <b>Версия</b>
+            <small>Текущая версия приложения</small>
           </div>
-          <strong>Русский</strong>
+          <strong>1.3</strong>
         </div>
         <div class="setting">
           <div>
             <b>Режим работы</b>
-            <small>Аналитические сигналы на основе индикаторов</small>
+            <small>Консенсус 4 индикаторов + статистика</small>
           </div>
-          <strong>Консенсус 4 индикаторов</strong>
+          <strong>Строгий фильтр</strong>
         </div>
         <div class="setting">
           <div>
@@ -319,6 +314,13 @@
           </div>
           <strong class="safe">Защита</strong>
         </div>
+        <div class="setting">
+          <div>
+            <b>Очистить статистику</b>
+            <small>Удалить все отмеченные сделки и историю</small>
+          </div>
+          <button id="clearStats" style="background:#39212b;color:#ed7979;border:1px solid #ed7979;border-radius:8px;padding:8px 12px;cursor:pointer">Очистить</button>
+        </div>
       </div>
     </section>
   </main>
@@ -326,12 +328,12 @@
 
 <nav class="bottomnav">
   <button class="nav active" data-tab="analysis">▥<small>Графики</small></button>
-  <button class="nav" data-tab="history">◷<small>История</small></button>
-  <button class="nav central" data-tab="results">✦<small>Анализ</small></button>
+  <button class="nav" data-tab="results">✦<small>Анализ</small></button>
+  <button class="nav central" data-tab="stats">📊<small>Статистика</small></button>
   <button class="nav" data-tab="profile">⚙<small>Настройки</small></button>
 </nav>
 
-<footer>Crypto AI Analyst · Версия 1.2 · Источник: Kraken · Только аналитика</footer>
+<footer>Crypto AI Analyst · Версия 1.3 · Источник: Kraken · Только аналитика</footer>
 
 <script src="app.js"></script>
 </body>
