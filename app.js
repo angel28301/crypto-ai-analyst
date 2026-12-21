@@ -641,22 +641,28 @@ const PAIR_MAP = {
 
 let currentCategory = getSaved('category13', 'crypto');
 
-function fillAssetSelect(category) {
-  const list = category === 'forex' ? FOREX_ASSETS : CRYPTO_ASSETS;
+function fillAssetSelect(category, filter = '') {
+  const fullList = category === 'forex' ? FOREX_ASSETS : CRYPTO_ASSETS;
+  const list = filter ? fullList.filter(name => name.toLowerCase().includes(filter.toLowerCase())) : fullList;
   const prev = asset.value;
   asset.replaceChildren(...list.map(name => new Option(name, name)));
   if (list.includes(prev)) asset.value = prev;
-  else asset.value = list[0];
+  else if (list.length) asset.value = list[0];
 
   document.querySelectorAll('#analysisControls select').forEach(copy => {
     const labelText = (copy.parentElement && copy.parentElement.textContent) || '';
     if (/Криптовалюта|Валюта|Актив|пара/i.test(labelText)) {
       const currentVal = copy.value;
       copy.replaceChildren(...list.map(name => new Option(name, name)));
-      copy.value = list.includes(currentVal) ? currentVal : list[0];
+      copy.value = list.includes(currentVal) ? currentVal : (list[0] || '');
     }
   });
 }
+
+document.getElementById('assetSearch')?.addEventListener('input', (e) => {
+  fillAssetSelect(currentCategory, e.target.value.trim());
+  fillMonitorSelect(e.target.value.trim());
+});
 
 document.querySelectorAll('.cat-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -799,10 +805,11 @@ let watchlist = getSaved("watchlist17", []);
 let monitorData = {};
 let lastCandleMinute = -1;
 
-function fillMonitorSelect() {
+function fillMonitorSelect(filter = '') {
   const sel = document.getElementById('monitorAddSelect');
   if (!sel) return;
-  const list = currentCategory === 'forex' ? FOREX_ASSETS : CRYPTO_ASSETS;
+  const fullList = currentCategory === 'forex' ? FOREX_ASSETS : CRYPTO_ASSETS;
+  const list = filter ? fullList.filter(name => name.toLowerCase().includes(filter.toLowerCase())) : fullList;
   sel.replaceChildren(...list.map(name => new Option(name, name)));
 }
 
