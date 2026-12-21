@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="styles.css">
-<title>Nexora · Crypto AI Analyst 1.5</title>
+<title>Nexora · Crypto AI Analyst 1.6</title>
 </head>
 <body>
 <div class="app">
@@ -24,7 +24,6 @@
       <button class="nav active" data-tab="results"><span>📈</span> Анализ</button>
       <button class="nav" data-tab="analysis"><span>🌐</span> Рынки</button>
       <button class="nav" data-tab="stats"><span>🔔</span> Сигналы</button>
-      <button class="nav" data-tab="history"><span>📊</span> Портфель</button>
       <button class="nav" data-tab="history"><span>🕒</span> История</button>
       <button class="nav" data-tab="profile"><span>⚙️</span> Настройки</button>
     </nav>
@@ -184,7 +183,7 @@
     <section class="tab" id="profile">
       <div class="heading"><h1>Настройки</h1></div>
       <div class="card settings">
-        <div class="setting"><div><b>Версия</b><small>Текущая</small></div><strong>1.5</strong></div>
+        <div class="setting"><div><b>Версия</b><small>Текущая</small></div><strong>1.6</strong></div>
         <div class="setting"><div><b>Режим</b><small>Консенсус 4 индикаторов</small></div><strong>Строгий фильтр</strong></div>
         <div class="setting"><div><b>Торговый аккаунт</b><small>Не подключается</small></div><strong class="safe">Отключено</strong></div>
         <div class="setting"><div><b>Очистить статистику</b></div><button id="clearStats" class="danger">Очистить</button></div>
@@ -193,7 +192,16 @@
   </main>
 </div>
 
-<footer>Nexora · Crypto AI Analyst 1.5 · Источник: Kraken · Только аналитика · Не является рекомендацией</footer>
+<!-- Нижняя навигация для телефона -->
+<nav class="bottom-nav">
+  <button class="nav active" data-tab="results"><span>📈</span>Анализ</button>
+  <button class="nav" data-tab="analysis"><span>🌐</span>Рынки</button>
+  <button class="nav" data-tab="stats"><span>🔔</span>Сигналы</button>
+  <button class="nav" data-tab="history"><span>🕒</span>История</button>
+  <button class="nav" data-tab="profile"><span>⚙️</span>Ещё</button>
+</nav>
+
+<footer>Nexora · Crypto AI Analyst 1.6 · Источник: Kraken · Только аналитика · Не является рекомендацией</footer>
 
 <script src="app.js"></script>
 </body>
