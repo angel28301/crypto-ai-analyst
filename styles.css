@@ -65,3 +65,35 @@ footer{text-align:center;color:#647d98;font-size:10px;padding:18px;border-top:1p
   color: #c5d8ef;
   background: #152235;
 }
+
+/* Monitor 1.7 */
+.monitor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.monitor-card {
+  background: #111827;
+  border: 1px solid #263247;
+  border-radius: 16px;
+  padding: 16px;
+  position: relative;
+}
+.monitor-card.up { border-color: #3bd7a3; background: #10352e; }
+.monitor-card.down { border-color: #ed7979; background: #39212b; }
+.monitor-card.sideways { border-color: #d6b75a; }
+.monitor-card h3 { margin: 0 0 8px; font-size: 16px; }
+.monitor-direction { font-size: 22px; font-weight: 800; margin: 6px 0; }
+.monitor-card.up .monitor-direction { color: #3bd7a3; }
+.monitor-card.down .monitor-direction { color: #ed7979; }
+.monitor-card.sideways .monitor-direction { color: #d6b75a; }
+.monitor-remove {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: transparent;
+  border: 0;
+  color: #91a7c0;
+  font-size: 18px;
+  cursor: pointer;
+}

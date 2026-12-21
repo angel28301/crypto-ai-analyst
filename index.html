@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="styles.css">
-<title>Crypto AI Analyst 1.6</title>
+<title>Crypto AI Analyst 1.7</title>
 </head>
 <body>
 <header class="top">
@@ -15,7 +15,7 @@
     <div class="logo">✦</div>
     <div>
       <b>CRYPTO <span>AI</span></b>
-      <small>АНАЛИТИЧЕСКАЯ СИСТЕМА · v1.6</small>
+      <small>АНАЛИТИЧЕСКАЯ СИСТЕМА · v1.7</small>
     </div>
   </div>
   <div class="topright">
@@ -29,6 +29,7 @@
     <div class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
     <button class="nav active" data-tab="analysis"><span>◈</span> Графики</button>
     <button class="nav" data-tab="results"><span>✦</span> Анализ</button>
+    <button class="nav" data-tab="monitor"><span>📡</span> Монитор</button>
     <button class="nav" data-tab="stats"><span>📊</span> Статистика</button>
     <button class="nav" data-tab="history"><span>◷</span> История</button>
     <button class="nav" data-tab="profile"><span>♙</span> Настройки</button>
@@ -48,7 +49,7 @@
           <h1>Обзор рынка</h1>
           <p>Выбери актив и таймфрейм, затем получи консенсусный сигнал.</p>
         </div>
-        <span class="tag">ВЕРСИЯ 1.6</span>
+        <span class="tag">ВЕРСИЯ 1.7</span>
       </div>
 
       <div class="grid topcards">
@@ -287,7 +288,7 @@
             <b>Версия</b>
             <small>Текущая версия приложения</small>
           </div>
-          <strong>1.6</strong>
+          <strong>1.7</strong>
         </div>
         <div class="setting">
           <div>
@@ -319,17 +320,46 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB: MONITOR -->
+    <section class="tab" id="monitor">
+      <div class="heading">
+        <div>
+          <div class="eyebrow">МОНИТОР</div>
+          <h1>Живой монитор</h1>
+          <p>Добавь активы и следи за сигналами в реальном времени.</p>
+        </div>
+        <span class="tag">v1.7</span>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="controls" style="margin-top:0">
+          <label>ДОБАВИТЬ АКТИВ
+            <select id="monitorAddSelect"></select>
+          </label>
+          <button id="monitorAddBtn" class="primary" style="align-self:flex-end;padding:10px 16px">Добавить</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px">
+          <span id="monitorTimer" class="muted">До новой свечи: —</span>
+          <button id="monitorRefresh" type="button" style="background:#102842;color:#edf5ff;border:1px solid #294666;border-radius:8px;padding:8px 12px;cursor:pointer">↻ Обновить сейчас</button>
+        </div>
+      </div>
+
+      <div id="monitorGrid" class="monitor-grid"></div>
+    </section>
+
   </main>
 </div>
 
 <nav class="bottomnav">
   <button class="nav active" data-tab="analysis">▥<small>Графики</small></button>
   <button class="nav" data-tab="results">✦<small>Анализ</small></button>
+  <button class="nav" data-tab="monitor">📡<small>Монитор</small></button>
   <button class="nav central" data-tab="stats">📊<small>Статистика</small></button>
   <button class="nav" data-tab="profile">⚙<small>Настройки</small></button>
 </nav>
 
-<footer>Crypto AI Analyst · Версия 1.6 · Источник: Kraken · Только аналитика</footer>
+<footer>Crypto AI Analyst · Версия 1.7 · Источник: Kraken · Только аналитика</footer>
 
 <script src="app.js"></script>
 </body>

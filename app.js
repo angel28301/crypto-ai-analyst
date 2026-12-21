@@ -793,3 +793,111 @@ document.getElementById('scanBest')?.addEventListener('click', async () => {
 renderMyStats();
 renderHistory();
 load();
+
+// === Монитор (v1.7) ===
+let watchlist = getSaved("watchlist17", []);
+let monitorData = {};
+let lastCandleMinute = -1;
+
+function fillMonitorSelect() {
+  const sel = document.getElementById('monitorAddSelect');
+  if (!sel) return;
+  const list = currentCategory === 'forex' ? FOREX_ASSETS : CRYPTO_ASSETS;
+  sel.replaceChildren(...list.map(name => new Option(name, name)));
+}
+
+function renderMonitor() {
+  const grid = document.getElementById('monitorGrid');
+  if (!grid) return;
+  if (!watchlist.length) {
+    grid.innerHTML = '<div class="empty"><div>📡</div><b>Монитор пуст</b><small>Добавь активы выше, чтобы следить за сигналами.</small></div>';
+    return;
+  }
+  grid.innerHTML = watchlist.map(name => {
+    const d = monitorData[name] || {};
+    const dir = d.direction || '—';
+    const cls = d.signal === 'up' ? 'up' : d.signal === 'down' ? 'down' : 'sideways';
+    const strength = d.strength ? d.strength + '%' : '—';
+    const price = d.price ? money(d.price) : '—';
+    return `<div class="monitor-card ${cls}">
+      <button class="monitor-remove" data-name="${name}">×</button>
+      <h3>${name}</h3>
+      <div class="monitor-direction">${dir}</div>
+      <div class="muted tiny">${price} · Сила: ${strength}</div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.monitor-remove').forEach(btn => {
+    btn.onclick = () => {
+      watchlist = watchlist.filter(n => n !== btn.dataset.name);
+      save("watchlist17", watchlist);
+      renderMonitor();
+    };
+  });
+}
+
+async function updateOneMonitor(name) {
+  try {
+    const pair = PAIR_MAP[name] || name.replace(' / ', '');
+    const res = await fetch('https://api.kraken.com/0/public/OHLC?pair=' + encodeURIComponent(pair) + '&interval=1');
+    const data = await res.json();
+    const rows = Object.entries(data.result).find(([k, v]) => Array.isArray(v))?.[1];
+    if (!rows || rows.length < 40) return;
+    const s = rows.slice(0, -1).map(r => Number(r[4]));
+    const votes = getVotes(s);
+    const rsi = calcRSI(s, 14);
+    const higherOk = checkHigherTF(s);
+    const cons = makeConsensus(votes, rsi, higherOk);
+    monitorData[name] = {
+      signal: cons.signal,
+      direction: cons.direction || 'Боковой',
+      strength: cons.strength,
+      price: s.at(-1)
+    };
+  } catch (e) { /* skip */ }
+}
+
+async function updateMonitor() {
+  if (!watchlist.length) return;
+  for (const name of watchlist) {
+    await updateOneMonitor(name);
+    await new Promise(r => setTimeout(r, 400));
+  }
+  renderMonitor();
+}
+
+function startMonitorTimer() {
+  setInterval(() => {
+    const now = new Date();
+    const sec = 60 - now.getSeconds();
+    const el = document.getElementById('monitorTimer');
+    if (el) el.textContent = 'До новой свечи: 00:' + String(sec).padStart(2, '0');
+
+    const minute = now.getMinutes();
+    if (minute !== lastCandleMinute && now.getSeconds() < 8) {
+      lastCandleMinute = minute;
+      updateMonitor();
+    }
+  }, 1000);
+}
+
+document.getElementById('monitorAddBtn')?.addEventListener('click', () => {
+  const sel = document.getElementById('monitorAddSelect');
+  const name = sel.value;
+  if (!name || watchlist.includes(name) || watchlist.length >= 10) return;
+  watchlist.push(name);
+  save("watchlist17", watchlist);
+  renderMonitor();
+  updateOneMonitor(name).then(renderMonitor);
+});
+
+document.getElementById('monitorRefresh')?.addEventListener('click', updateMonitor);
+
+document.querySelectorAll('.cat-btn').forEach(btn => {
+  btn.addEventListener('click', () => setTimeout(fillMonitorSelect, 50));
+});
+
+fillMonitorSelect();
+renderMonitor();
+startMonitorTimer();
+if (watchlist.length) updateMonitor();
