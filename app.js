@@ -769,8 +769,6 @@ document.getElementById('scanBest')?.addEventListener('click', async () => {
       const rsi = calcRSI(s, 14);
       const higherOk = checkHigherTF(s);
       const cons = makeConsensus(votes, rsi, higherOk);
-      const higherOk = checkHigherTF(s);
-      const cons = makeConsensus(votes, rsi, higherOk);
       if (cons.signal !== 'none' && cons.strength >= 90) {
         results.push({ name, direction: cons.direction, strength: cons.strength, rsi: rsi?.toFixed(1) });
       }
