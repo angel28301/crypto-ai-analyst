@@ -1,4 +1,10 @@
-# Crypto AI 1.1
-Educational closed-candle viewer with pan, zoom and OHLC. No live stream or trading signals. API availability not guaranteed.
+# Crypto AI Analyst 1.2
 
-Interface 1.1: responsive layout, interval shortcuts, manual refresh and four main tabs.
+Educational market analysis tool with multi-indicator consensus signals.
+
+Version 1.2 adds:
+- EMA 9/21, RSI(14), MACD, Bollinger Bands
+- Consensus voting system (strong signal when 3–4 indicators agree)
+- Clear UP / DOWN / NO CLEAR SIGNAL output
+
+No trading account connection. No automated orders. For educational use only.
